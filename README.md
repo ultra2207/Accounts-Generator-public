@@ -1,1 +1,1 @@
-Generating accounts with mullvad vpn and SAG-Enhanced.
+Generating accounts with stormproxies and SAG-Enhanced.
