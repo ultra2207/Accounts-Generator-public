@@ -1,1 +1,1 @@
-Generating accounts with stormproxies and SAG-Enhanced.
+Generates steam accounts asycnronously using playwright, duckduckgo email addresses created using + addressing and proxies.
