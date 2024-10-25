@@ -5,13 +5,15 @@ from faker import Faker
 import random
 
 def get_random_name():
-   fake = Faker()
-   base_name = fake.user_name()
-   random_numbers = ''.join(str(random.randint(0,9)) for _ in range(4))
-   return f"{base_name}{random_numbers}"
+    fake = Faker()
+    base_name = fake.user_name()
+    random_numbers = ''.join(str(random.randint(0,9)) for _ in range(4))
+    return f"{base_name}{random_numbers}"
 
-
-NUM_ALIASES = 50
+ALIASES_PER_CYCLE = 35
+NUM_CYCLES = 3
+CYCLE_SLEEP = 1  # seconds
+BETWEEN_CYCLES_SLEEP = 620  # seconds
 
 # Define the cookies
 cookies = [
@@ -77,6 +79,27 @@ cookies = [
     }
 ]
 
+async def create_aliases_cycle(page):
+    for _ in range(ALIASES_PER_CYCLE):
+        # Click on the button with the specified XPath
+        await page.click('//html/body/div[1]/div[2]/div[2]/main/div/header/div/button[2]')
+        await page.wait_for_load_state("networkidle")
+
+        # Click on the subsequent button
+        await page.click('//html/body/div[4]/div[2]/ul/li[2]/button/div')
+        await page.wait_for_load_state("networkidle")
+
+        # Type a random believable name into the input field
+        random_name = get_random_name()
+        await page.fill('//html/body/div[4]/dialog/div/div/article/div[2]/div/div[3]/div/div/form/fieldset[1]/div/div/div/div[1]/div/div/input', random_name)
+        await page.wait_for_load_state("networkidle")
+
+        # Close the dialog by clicking on the specified button
+        await page.click('//html/body/div[4]/dialog/div/div/article/div[1]/header/div/div/button')
+        await page.wait_for_load_state("networkidle")
+
+        await asyncio.sleep(CYCLE_SLEEP)
+
 async def load_with_cookies_and_automate():
     async with async_playwright() as p:
         # Set up Chrome executable path
@@ -108,26 +131,13 @@ async def load_with_cookies_and_automate():
         await page.click('//html/body/div[1]/div[2]/div[2]/div/div[3]/div/div[1]/div[3]/div/div/div[3]/button/div/div[1]/div/span')
         await page.wait_for_load_state("networkidle")
 
-        # Step 4: Cycle through actions 50 times
-        for _ in range(NUM_ALIASES):
-            # Click on the button with the specified XPath
-            await page.click('//html/body/div[1]/div[2]/div[2]/main/div/header/div/button[2]/svg')
-            await page.wait_for_load_state("networkidle")
-
-            # Click on the subsequent button
-            await page.click('//html/body/div[4]/div[2]/ul/li[2]/button/div/div/span')
-            await page.wait_for_load_state("networkidle")
-
-            # Type a random believable name into the input field
-            random_name = get_random_name()
-            await page.fill('//html/body/div[4]/dialog/div/div/article/div[2]/div/div[3]/div/div/form/fieldset[1]/div/div/div/div[1]/div/div/input', random_name)
-            await page.wait_for_load_state("networkidle")
-
-            # Close the dialog by clicking on the specified button
-            await page.click('//html/body/div[4]/dialog/div/div/article/div[1]/header/div/div/button')
-            await page.wait_for_load_state("networkidle")
-
-            await asyncio.sleep(1)
+        # Run the specified number of cycles
+        for cycle in range(NUM_CYCLES):
+            print(f"Starting cycle {cycle + 1}")
+            await create_aliases_cycle(page)
+            if cycle < NUM_CYCLES - 1:  # Don't sleep after the last cycle
+                print(f"Sleeping for {BETWEEN_CYCLES_SLEEP} seconds")
+                await asyncio.sleep(BETWEEN_CYCLES_SLEEP)
 
         # Close the browser
         await browser.close()
