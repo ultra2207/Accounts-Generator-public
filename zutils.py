@@ -2,6 +2,8 @@ import imaplib
 import email
 import re
 import time
+import random
+
 
 # Configuration for your email account
 EMAIL = "sivasai2207@gmail.com"
@@ -107,7 +109,7 @@ def get_steam_verification_link():
                     if verification_link:
                         return verification_link.group(0)
             #print(f"No verification link in latest email, attempt {attempt + 1}/3")
-            time.sleep(1)
+            time.sleep(10)
         
         # Fallback: check older emails
         #print("Checking older emails for verification link...")
@@ -143,22 +145,27 @@ def get_steam_authenticator_code():
                     with open('emails.txt', 'a', encoding='utf-8') as f:
                         f.write(f"{body}\n=================\n")
                     
-                    # First get the auth code section
+                    # Check for <!-- Auth Code --> section first
                     auth_section_match = re.search(r'<!-- Auth Code -->(.*?)<!-- END Auth Code -->', body, re.DOTALL)
                     if auth_section_match:
                         auth_section = auth_section_match.group(1)
-                        # Find all 5-letter capital sequences
-                        codes = re.findall(r'[A-Z]{5}', auth_section)
+                        # Find all 5-character alphanumeric sequences
+                        codes = re.findall(r'[A-Z0-9]{5}', auth_section)
                         if codes:
                             if len(codes) > 1:
-                                print(f"Warning: Found multiple 5-letter codes: {codes}")
+                                print(f"Warning: Found multiple 5-character alphanumeric codes in auth section: {codes}")
                             return codes[0]
-                            
-            #print(f"No authenticator code in latest email, attempt {attempt + 1}/3")
-            time.sleep(5)
+
+                    # Check for "Login Code" label with a 5-character alphanumeric code
+                    login_code_matches = re.findall(r'Login Code\s+([A-Z0-9]{5})', body)
+                    if login_code_matches:
+                        if len(login_code_matches) > 1:
+                            print(f"Warning: Found multiple 5-character alphanumeric codes after 'Login Code': {login_code_matches}")
+                        return login_code_matches[0]
+            
+            time.sleep(10)
         
         # Fallback: check older emails
-        #print("Checking older emails for authenticator code...")
         older_emails = fetch_older_emails(conn)
         for msg in older_emails:
             body = get_email_body(msg)
@@ -169,11 +176,17 @@ def get_steam_authenticator_code():
                 auth_section_match = re.search(r'<!-- Auth Code -->(.*?)<!-- END Auth Code -->', body, re.DOTALL)
                 if auth_section_match:
                     auth_section = auth_section_match.group(1)
-                    codes = re.findall(r'[A-Z]{5}', auth_section)
+                    codes = re.findall(r'[A-Z0-9]{5}', auth_section)
                     if codes:
                         if len(codes) > 1:
-                            print(f"Warning: Found multiple 5-letter codes: {codes}")
+                            print(f"Warning: Found multiple 5-character alphanumeric codes in auth section: {codes}")
                         return codes[0]
+
+                login_code_matches = re.findall(r'Login Code\s+([A-Z0-9]{5})', body)
+                if login_code_matches:
+                    if len(login_code_matches) > 1:
+                        print(f"Warning: Found multiple 5-character alphanumeric codes after 'Login Code': {login_code_matches}")
+                    return login_code_matches[0]
         
         return None
     finally:
@@ -184,19 +197,41 @@ def get_steam_authenticator_code():
             pass
 
 
+import secrets
+import string
 
-# Example usage:
-if __name__ == "__main__":
-    # To get verification link
-    link = get_steam_verification_link()
-    if link:
-        print(f"Found verification link: {link}")
-    else:
-        print("No verification link found")
+def generate_steam_password():
+    # Define character set
+    alphabet = string.ascii_letters + string.digits
+    
+    while True:
+        # Generate random length between 10-12
+        length = secrets.randbelow(3) + 10
+        
+        # Generate password
+        password = ''.join(secrets.choice(alphabet) for _ in range(length))
+        
+        # Check if requirements are met
+        if (any(c.isdigit() for c in password) and
+            any(c.isupper() for c in password) and
+            any(c.islower() for c in password)):
+            return password
 
-    # To get authenticator code
-    code = get_steam_authenticator_code()
-    if code:
-        print(f"Found authenticator code: {code}")
-    else:
-        print("No authenticator code found")
+
+def create_username(firstpart):
+   # Clean firstpart to keep only alphanumeric characters
+   firstpart = ''.join(c for c in firstpart if c.isalnum())
+   
+   # Add 6 random digits
+   random_digits = ''.join(str(random.randint(0,9)) for _ in range(6))
+   result = firstpart + random_digits
+   
+   # If less than 10 chars, add more random digits
+   while len(result) < 10:
+       result += str(random.randint(0,9))
+       
+   # If more than 30 chars, truncate
+   if len(result) > 30:
+       result = result[:30]
+       
+   return result

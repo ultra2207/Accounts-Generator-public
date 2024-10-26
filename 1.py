@@ -2,7 +2,9 @@ import asyncio
 import csv
 from playwright.async_api import async_playwright
 from fake_useragent import UserAgent
-from zmail import get_steam_verification_link, get_steam_authenticator_code
+from zutils import get_steam_authenticator_code, get_steam_verification_link, create_username, generate_steam_password
+import random
+
 
 ua = UserAgent()
 
@@ -63,22 +65,69 @@ async def main():
         # Click on the "Continue" button to submit the form
         await page.click('//html/body/div[1]/div[7]/div[6]/div[3]/div[1]/div[2]/form/div/div/div[6]/div[2]/button/span')
 
-        print("Form submitted successfully.")
-
         await asyncio.sleep(5)  # Wait a bit to ensure submission goes through
+
+        verification_link = get_steam_verification_link() #go here in new page
+
+        verification_page = await browser.new_page()
+        await verification_page.goto(verification_link)
+        
+        # Wait for network idle and random delay
+        await verification_page.wait_for_load_state('networkidle')
+        await asyncio.sleep(random.uniform(1, 2))
+        
+        # Close verification page
+        await verification_page.close()
+        
+        # Switch back to original page
+        await page.bring_to_front()
+
+        # Wait for Create Your Account title
+        await page.wait_for_selector(
+            "#account_form_box > div > div.section_title",
+            state="visible",
+            timeout=120000
+        )
+
+        # Generate username from email (split by dot)
+        email_name = email.split('@')[0].split('.')[0]
+
+        username = create_username(email_name)
+
+        password = generate_steam_password()
+
+        print(f'Password:{password}')
+        await asyncio.sleep(random.uniform(0,1))
+
+        # Input username
+        await page.fill(
+            '//html/body/div[1]/div[7]/div[6]/div[3]/div[1]/div[2]/form/div/div/div[2]/div[1]/input',
+            username
+        )
+        await asyncio.sleep(random.uniform(0,1))
+        # Input password
+        await page.fill(
+            '//html/body/div[1]/div[7]/div[6]/div[3]/div[1]/div[2]/form/div/div/div[3]/div[1]/input',
+            password
+        )
+
+        # Repeat password
+        await page.fill(
+            '//html/body/div[1]/div[7]/div[6]/div[3]/div[1]/div[2]/form/div/div/div[4]/div[1]/input',
+            password
+        )
+        await asyncio.sleep(random.uniform(1,2))
+        # Click done button
+        await page.click(
+            '//html/body/div[1]/div[7]/div[6]/div[3]/div[1]/div[2]/form/div/div/div[5]/div/button/span'
+        )
+
+        # Optional: Add a final wait to ensure form submission
+        await asyncio.sleep(5)
+
+        # Close browser
         await browser.close()
+
 
 # Run the main function
 asyncio.run(main())
-
-
-#get the link and open it  in new tab using @app.get("/latest-steam-verification-link/") on uvicorn.run(app, host="127.0.0.1", port=8000)
-#wait for network idle and random.unifrom 1-2 secs beyond that then close that page and go back to original page
-#part 2
-'''
-1. wati for #account_form_box > div > div.section_title to be 'Create Your Account' (120s timeout)
-2. click and input into //html/body/div[1]/div[7]/div[6]/div[3]/div[1]/div[2]/form/div/div/div[2]/div[1]/input useranme which is email spilit by dot
-3. click and input into //html/body/div[1]/div[7]/div[6]/div[3]/div[1]/div[2]/form/div/div/div[3]/div[1]/input a strong password (use library)
-4. repeat password here //html/body/div[1]/div[7]/div[6]/div[3]/div[1]/div[2]/form/div/div/div[4]/div[1]/input
-5. click done //html/body/div[1]/div[7]/div[6]/div[3]/div[1]/div[2]/form/div/div/div[5]/div/button/span
-'''

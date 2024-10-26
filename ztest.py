@@ -1,12 +1,10 @@
-from faker import Faker
-import random
-
-def get_random_name():
-   fake = Faker()
-   base_name = fake.user_name()
-   random_numbers = ''.join(str(random.randint(0,9)) for _ in range(4))
-   return f"{base_name}{random_numbers}"
-
-# Example usage:
-print(get_random_name())  # Outputs something like: johndoe1234
-print(get_random_name())  # Outputs something like: sarah_smith5678
+"""
+steamguard setup
+enter username
+enter password
+get 2fa code and enter it
+WAIT FOR 5 second and then hit enter
+get 2fa code and enter it
+HIT enter and wait 5 secs
+get shared secret from mafile and store account in json
+"""
