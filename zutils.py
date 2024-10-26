@@ -197,25 +197,61 @@ def get_steam_authenticator_code():
             pass
 
 
-import secrets
-import string
 
-def generate_steam_password():
-    # Define character set
-    alphabet = string.ascii_letters + string.digits
-    
-    while True:
-        # Generate random length between 10-12
-        length = secrets.randbelow(3) + 10
-        
-        # Generate password
-        password = ''.join(secrets.choice(alphabet) for _ in range(length))
-        
-        # Check if requirements are met
-        if (any(c.isdigit() for c in password) and
-            any(c.isupper() for c in password) and
-            any(c.islower() for c in password)):
-            return password
+def generate_steam_password(username):
+   # Step 1: Handle if username is less than 6 chars
+   if len(username) < 6:
+       username = username + 'x' * (6 - len(username))
+   
+   # Step 2: Take last 6 chars and put them at start 
+   last_six = username[-6:]
+   remaining = username[:-6] if len(username) > 6 else ""
+   
+   # Step 3: Filter remaining string to keep only alphanumeric
+   filtered_remaining = ''.join(c for c in remaining if c.isalnum())
+   
+   # Step 4: Construct initial password
+   password = last_six + '@' + filtered_remaining
+   
+   # Step 5: Handle length constraints
+   # If less than 9, add random numbers before @
+   if len(password) < 9:
+       needed = 9 - len(password)
+       random_nums = ''.join(str(random.randint(0,9)) for _ in range(needed))
+       at_pos = password.find('@')
+       password = password[:at_pos] + random_nums + password[at_pos:]
+   
+   # If more than 14, truncate while preserving @
+   if len(password) > 14:
+       at_pos = password.find('@')
+       if at_pos > 13:  # If @ is beyond position 13
+           password = password[:13] + '@'
+       else:
+           password = password[:at_pos] + '@' + password[at_pos+1:14]
+   
+   # Step 6: Check conditions and fix if needed
+   has_number = any(c.isdigit() for c in password)
+   has_upper = any(c.isupper() for c in password)
+   has_lower = any(c.islower() for c in password)
+   
+   # Fix missing conditions
+   if not has_number:
+       password += '1'
+   
+   if not has_upper or not has_lower:
+       if len(password) > 0:
+           first_alpha_idx = next((i for i, c in enumerate(password) if c.isalpha()), 0)
+           if first_alpha_idx < len(password):
+               if not has_upper:
+                   password = (password[:first_alpha_idx] + 
+                             password[first_alpha_idx].upper() + 
+                             password[first_alpha_idx + 1:])
+               elif not has_lower:
+                   password = (password[:first_alpha_idx] + 
+                             password[first_alpha_idx].lower() + 
+                             password[first_alpha_idx + 1:])
+   
+   return password
 
 
 def create_username(firstpart):

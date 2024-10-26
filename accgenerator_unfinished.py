@@ -94,7 +94,7 @@ async def main():
 
         username = create_username(email_name)
 
-        password = generate_steam_password()
+        password = generate_steam_password(username)
 
         print(f'Password:{password}')
         await asyncio.sleep(random.uniform(0,1))
@@ -122,11 +122,31 @@ async def main():
             '//html/body/div[1]/div[7]/div[6]/div[3]/div[1]/div[2]/form/div/div/div[5]/div/button/span'
         )
 
+        await asyncio.sleep(random.uniform(1,2))
+        # Input password
+        await page.fill(
+            '//html/body/div[1]/div[7]/div[6]/div[3]/div[1]/div[2]/form/div/div/div[3]/div[1]/input',
+            password
+        )
+
+        # Repeat password
+        await page.fill(
+            '//html/body/div[1]/div[7]/div[6]/div[3]/div[1]/div[2]/form/div/div/div[4]/div[1]/input',
+            password
+        )
+        await asyncio.sleep(random.uniform(1,2))
+        # Click done button
+        await page.click(
+            '//html/body/div[1]/div[7]/div[6]/div[3]/div[1]/div[2]/form/div/div/div[5]/div/button/span'
+        )
+
         # Optional: Add a final wait to ensure form submission
         await asyncio.sleep(5)
 
         # Close browser
         await browser.close()
+
+        #save to json here and launch new python subprocess
 
 
 # Run the main function
