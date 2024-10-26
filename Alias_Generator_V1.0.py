@@ -3,6 +3,7 @@ from playwright.async_api import async_playwright
 from datetime import datetime
 from faker import Faker
 import random
+from tqdm.asyncio import tqdm_asyncio
 
 def get_random_name():
     fake = Faker()
@@ -10,8 +11,8 @@ def get_random_name():
     random_numbers = ''.join(str(random.randint(0,9)) for _ in range(4))
     return f"{base_name}{random_numbers}"
 
-ALIASES_PER_CYCLE = 35
-NUM_CYCLES = 3
+ALIASES_PER_CYCLE = 5
+NUM_CYCLES = 24
 CYCLE_SLEEP = 1  # seconds
 BETWEEN_CYCLES_SLEEP = 620  # seconds
 
@@ -131,12 +132,10 @@ async def load_with_cookies_and_automate():
         await page.click('//html/body/div[1]/div[2]/div[2]/div/div[3]/div/div[1]/div[3]/div/div/div[3]/button/div/div[1]/div/span')
         await page.wait_for_load_state("networkidle")
 
-        # Run the specified number of cycles
-        for cycle in range(NUM_CYCLES):
-            print(f"Starting cycle {cycle + 1}")
+        # Run the specified number of cycles with tqdm progress bar
+        for cycle in tqdm_asyncio(range(NUM_CYCLES), desc="Cycles", unit="cycle"):
             await create_aliases_cycle(page)
             if cycle < NUM_CYCLES - 1:  # Don't sleep after the last cycle
-                print(f"Sleeping for {BETWEEN_CYCLES_SLEEP} seconds")
                 await asyncio.sleep(BETWEEN_CYCLES_SLEEP)
 
         # Close the browser
