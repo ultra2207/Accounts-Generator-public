@@ -1,22 +1,124 @@
-import imaplib
+import base64
+import poplib
+import requests
 import email
 import re
 import time
 import random
 
 
-# Configuration for your email account
-EMAIL = "sivasai2207@gmail.com"
-PASSWORD = "vpgbndipkzluifsh"
-IMAP_SERVER = "imap.gmail.com"
-IMAP_PORT = 993
-
-def connect_to_email():
+def get_steam_verification_link(email_address, refresh_token, client_id):
     try:
-        conn = imaplib.IMAP4_SSL(IMAP_SERVER, IMAP_PORT)
-        conn.login(EMAIL, PASSWORD)
-        return conn
-    except imaplib.IMAP4.error as e:
+        # Get access token
+        data = {
+            'client_id': client_id,
+            'grant_type': 'refresh_token',
+            'refresh_token': refresh_token
+        }
+        ret = requests.post('https://login.live.com/oauth20_token.srf', data=data)
+        access_token = ret.json()['access_token']
+        
+        # Connect to email
+        server = connect_to_email(email_address, access_token)
+        if not server:
+            return None
+        
+        try:
+            for attempt in range(3):
+                msg = fetch_latest_email(server)
+                if msg:
+                    body = get_email_body(msg)
+                    if body:
+                        verification_link = re.search(r'https://store\.steampowered\.com/account/newaccountverification[^\s]+', body)
+                        if verification_link:
+                            return verification_link.group(0)
+                time.sleep(10)
+            
+            older_emails = fetch_older_emails(server)
+            for msg in older_emails:
+                body = get_email_body(msg)
+                if body:
+                    verification_link = re.search(r'https://store\.steampowered\.com/account/newaccountverification[^\s]+', body)
+                    if verification_link:
+                        return verification_link.group(0)
+            
+            return None
+        finally:
+            server.quit()
+    except Exception as e:
+        print(f"Error in get_steam_verification_link: {e}")
+        return None
+
+def get_steam_authenticator_code(email_address, refresh_token, client_id):
+    try:
+        # Get access token
+        data = {
+            'client_id': client_id,
+            'grant_type': 'refresh_token',
+            'refresh_token': refresh_token
+        }
+        ret = requests.post('https://login.live.com/oauth20_token.srf', data=data)
+        access_token = ret.json()['access_token']
+        
+        # Connect to email
+        server = connect_to_email(email_address, access_token)
+        if not server:
+            return None
+        
+        try:
+            for attempt in range(3):
+                msg = fetch_latest_email(server)
+                if msg:
+                    body = get_email_body(msg)
+                    if body:
+                        with open('emails.txt', 'a', encoding='utf-8') as f:
+                            f.write(f"{body}\n=================\n")
+                        
+                        auth_section_match = re.search(r'<!-- Auth Code -->(.*?)<!-- END Auth Code -->', body, re.DOTALL)
+                        if auth_section_match:
+                            auth_section = auth_section_match.group(1)
+                            codes = re.findall(r'[A-Z0-9]{5}', auth_section)
+                            if codes:
+                                return codes[0]
+
+                        login_code_matches = re.findall(r'Login Code\s+([A-Z0-9]{5})', body)
+                        if login_code_matches:
+                            return login_code_matches[0]
+                
+                time.sleep(10)
+            
+            older_emails = fetch_older_emails(server)
+            for msg in older_emails:
+                body = get_email_body(msg)
+                if body:
+                    auth_section_match = re.search(r'<!-- Auth Code -->(.*?)<!-- END Auth Code -->', body, re.DOTALL)
+                    if auth_section_match:
+                        auth_section = auth_section_match.group(1)
+                        codes = re.findall(r'[A-Z0-9]{5}', auth_section)
+                        if codes:
+                            return codes[0]
+
+                    login_code_matches = re.findall(r'Login Code\s+([A-Z0-9]{5})', body)
+                    if login_code_matches:
+                        return login_code_matches[0]
+            
+            return None
+        finally:
+            server.quit()
+    except Exception as e:
+        print(f"Error in get_steam_authenticator_code: {e}")
+        return None
+
+# Helper functions remain the same
+def connect_to_email(email_address, access_token):
+    try:
+        server = poplib.POP3_SSL('outlook.office365.com', 995)
+        auth_string = f"user={email_address}\1auth=Bearer {access_token}\1\1"
+        encoded_auth_string = base64.b64encode(auth_string.encode("utf-8")).decode("utf-8")
+        server._shortcmd('AUTH XOAUTH2')
+        server._shortcmd(f'{encoded_auth_string}')
+        return server
+    except Exception as e:
         print(f"Login failed: {e}")
         return None
 
@@ -48,153 +150,45 @@ def get_email_body(msg):
                     return None
     return None
 
-
-def fetch_latest_email(conn):
+def fetch_latest_email(server):
     try:
-        conn.select("INBOX")
-        result, data = conn.search(None, "ALL")
-        if result != "OK":
+        num_messages = len(server.list()[1])
+        if num_messages == 0:
             return None
-        
-        latest_email_id = data[0].split()[-1]
-        result, msg_data = conn.fetch(latest_email_id, "(RFC822)")
-        
-        if result == "OK":
-            raw_email = msg_data[0][1]
-            return email.message_from_bytes(raw_email)
-        return None
+            
+        response, lines, octets = server.retr(num_messages)
+        msg_content = b"\n".join(lines).decode("utf-8")
+        return email.message_from_string(msg_content)
     except Exception as e:
         print(f"Error fetching latest email: {e}")
         return None
-        
 
-def fetch_older_emails(conn, skip_first=True, limit=40):
+def fetch_older_emails(server, skip_first=True, limit=40):
     try:
-        conn.select("INBOX")
-        result, data = conn.search(None, "ALL")
-        if result != "OK":
+        num_messages = len(server.list()[1])
+        if num_messages == 0:
             return []
-        
-        email_ids = data[0].split()
+            
+        start_index = num_messages - limit
+        if start_index < 1:
+            start_index = 1
+            
         if skip_first:
-            email_ids = email_ids[-limit-1:-1]  # Skip the latest email
+            end_index = num_messages - 1
         else:
-            email_ids = email_ids[-limit:]
+            end_index = num_messages
             
         emails = []
-        for email_id in reversed(email_ids):
-            result, msg_data = conn.fetch(email_id, "(RFC822)")
-            if result == "OK":
-                raw_email = msg_data[0][1]
-                emails.append(email.message_from_bytes(raw_email))
-        return emails
+        for i in range(start_index, end_index + 1):
+            response, lines, octets = server.retr(i)
+            msg_content = b"\n".join(lines).decode("utf-8")
+            emails.append(email.message_from_string(msg_content))
+        return list(reversed(emails))
     except Exception as e:
         print(f"Error fetching older emails: {e}")
         return []
     
 
-def get_steam_verification_link():
-    conn = connect_to_email()
-    if not conn:
-        return None
-    
-    try:
-        # First try latest email 3 times
-        for attempt in range(3):
-            msg = fetch_latest_email(conn)
-            if msg:
-                body = get_email_body(msg)
-                if body:
-                    verification_link = re.search(r'https://store\.steampowered\.com/account/newaccountverification[^\s]+', body)
-                    if verification_link:
-                        return verification_link.group(0)
-            #print(f"No verification link in latest email, attempt {attempt + 1}/3")
-            time.sleep(10)
-        
-        # Fallback: check older emails
-        #print("Checking older emails for verification link...")
-        older_emails = fetch_older_emails(conn)
-        for msg in older_emails:
-            body = get_email_body(msg)
-            if body:
-                verification_link = re.search(r'https://store\.steampowered\.com/account/newaccountverification[^\s]+', body)
-                if verification_link:
-                    return verification_link.group(0)
-        
-        return None
-    finally:
-        try:
-            conn.close()
-            conn.logout()
-        except:
-            pass
-
-
-def get_steam_authenticator_code():
-    conn = connect_to_email()
-    if not conn:
-        return None
-    
-    try:
-        # First try latest email 3 times
-        for attempt in range(3):
-            msg = fetch_latest_email(conn)
-            if msg:
-                body = get_email_body(msg)
-                if body:
-                    with open('emails.txt', 'a', encoding='utf-8') as f:
-                        f.write(f"{body}\n=================\n")
-                    
-                    # Check for <!-- Auth Code --> section first
-                    auth_section_match = re.search(r'<!-- Auth Code -->(.*?)<!-- END Auth Code -->', body, re.DOTALL)
-                    if auth_section_match:
-                        auth_section = auth_section_match.group(1)
-                        # Find all 5-character alphanumeric sequences
-                        codes = re.findall(r'[A-Z0-9]{5}', auth_section)
-                        if codes:
-                            if len(codes) > 1:
-                                print(f"Warning: Found multiple 5-character alphanumeric codes in auth section: {codes}")
-                            return codes[0]
-
-                    # Check for "Login Code" label with a 5-character alphanumeric code
-                    login_code_matches = re.findall(r'Login Code\s+([A-Z0-9]{5})', body)
-                    if login_code_matches:
-                        if len(login_code_matches) > 1:
-                            print(f"Warning: Found multiple 5-character alphanumeric codes after 'Login Code': {login_code_matches}")
-                        return login_code_matches[0]
-            
-            time.sleep(10)
-        
-        # Fallback: check older emails
-        older_emails = fetch_older_emails(conn)
-        for msg in older_emails:
-            body = get_email_body(msg)
-            if body:
-                with open('emails.txt', 'a', encoding='utf-8') as f:
-                    f.write(f"{body}\n=================\n")
-                
-                auth_section_match = re.search(r'<!-- Auth Code -->(.*?)<!-- END Auth Code -->', body, re.DOTALL)
-                if auth_section_match:
-                    auth_section = auth_section_match.group(1)
-                    codes = re.findall(r'[A-Z0-9]{5}', auth_section)
-                    if codes:
-                        if len(codes) > 1:
-                            print(f"Warning: Found multiple 5-character alphanumeric codes in auth section: {codes}")
-                        return codes[0]
-
-                login_code_matches = re.findall(r'Login Code\s+([A-Z0-9]{5})', body)
-                if login_code_matches:
-                    if len(login_code_matches) > 1:
-                        print(f"Warning: Found multiple 5-character alphanumeric codes after 'Login Code': {login_code_matches}")
-                    return login_code_matches[0]
-        
-        return None
-    finally:
-        try:
-            conn.close()
-            conn.logout()
-        except:
-            pass
 
 
 

@@ -3,6 +3,7 @@ import csv
 from playwright.async_api import async_playwright
 from fake_useragent import UserAgent
 from zutils import get_steam_authenticator_code, get_steam_verification_link, create_username, generate_steam_password
+from zemaildatabaseutils import check_database, update_emails_database
 import random
 
 
