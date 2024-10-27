@@ -3,7 +3,7 @@ import csv
 from playwright.async_api import async_playwright
 from fake_useragent import UserAgent
 from zutils import get_steam_authenticator_code, get_steam_verification_link, create_username, generate_steam_password
-from zemaildatabaseutils import check_database, update_emails_database
+from zemaildatabaseutils import *
 import random
 
 
@@ -67,6 +67,8 @@ async def main():
         await page.click('//html/body/div[1]/div[7]/div[6]/div[3]/div[1]/div[2]/form/div/div/div[6]/div[2]/button/span')
 
         await asyncio.sleep(5)  # Wait a bit to ensure submission goes through
+
+        #here get it from database
 
         verification_link = get_steam_verification_link() #go here in new page
 
