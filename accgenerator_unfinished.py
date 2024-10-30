@@ -1,5 +1,4 @@
 import asyncio
-import csv
 from playwright.async_api import async_playwright
 from fake_useragent import UserAgent
 from zutils import get_steam_authenticator_code, get_steam_verification_link, create_username, generate_steam_password
@@ -11,11 +10,11 @@ ua = UserAgent()
 
 # Path to the CSV file
 CHROME_PATH = "C:/Program Files/Google/Chrome/Application/chrome.exe"
+BRAVE_PATH = r"C:\Users\tempS\AppData\Local\BraveSoftware\Brave-Browser\Application\brave.exe"
+MULLVAD_BROWSER_PATH = "C:/Program Files/Mullvad/mullvad.exe"
+VIRTUAL_BROWSER_PATH = "C:/Program Files/BraveSoftware/Brave-Browser/Application/brave.exe"
 EXTENSION_PATH = r'C:\Users\tempS\OneDrive\Desktop\H\CaptchaExtension'
 USER_DATA_DIRECTORY = r'C:\Users\tempS\OneDrive\Desktop\H\tmp\userdata'
-
-import asyncio
-import random
 
 async def fill_passwords_if_necessary(page, password):
     # Wait for a random duration
@@ -68,11 +67,7 @@ async def main():
         # Go to the Steam join page
         await page.goto("https://store.steampowered.com/join")
 
-        frame = page.frame_locator("iframe[src*='recaptcha']").nth(0)
-
-        # Wait for the reCAPTCHA checkbox within the specific iframe to be attached and checked
-        await frame.locator("#recaptcha-anchor").wait_for(state="attached")
-        await frame.locator("#recaptcha-anchor[aria-checked='true']").wait_for(timeout=120000)  # 120000 ms = 120 seconds
+        # Wait for hcaptcha to be solved (temporary solution)
 
         # check if emails table is less than 3 if so add more emails
         email_count = check_database()
@@ -92,7 +87,7 @@ async def main():
 
 
         # Input email from CSV into the email fields
-        await page.fill('//html/body/div[1]/div[7]/div[6]/div[3]/div[1]/div[2]/form/div/div/div[2]/div/input', email_address)
+        await page.fill('//html/body/div[1]/div[7]/div[6]/div[3]/div[1]/div[2]/form/div/div/div[2]/div/input', email_address, timeout=600000)
         await page.fill('//html/body/div[1]/div[7]/div[6]/div[3]/div[1]/div[2]/form/div/div/div[3]/div/input', email_address)
 
         # Click on the "I agree" checkbox

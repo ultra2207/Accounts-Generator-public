@@ -132,25 +132,6 @@ def update_emails_database():
     conn.close()
 
 
-def print_all_records():
-    # Connect to the SQLite database 'database.db'
-    conn = sqlite3.connect('database.db')
-    cursor = conn.cursor()
-
-    # Execute a query to select all records from the emails table
-    cursor.execute("SELECT * FROM emails")
-
-    # Fetch all results
-    records = cursor.fetchall()
-
-    # Print each record
-    for record in records:
-        print(record)
-
-    # Close the connection
-    conn.close()
-
-
 def update_created_successfully(email_id, created_successfully_but_no_steamguard):
     try:
         conn = sqlite3.connect('database.db')
@@ -629,5 +610,3 @@ def dump_database_to_json():
         print(f"Database error: {e}")
     finally:
         conn.close()
-
-initialize_database()
