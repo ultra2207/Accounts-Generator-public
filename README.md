@@ -8,6 +8,3 @@ implement email database
 
 Note:
 Using anything other than outlook is a bad idea as ur email gets flagged for tos violation.
-Long run:
-use tavel mailbot for account generation (update a postgressql/sqlite database) and concurrently retrive emails and delete
-them from the database when successfully used to make a full steamguard account

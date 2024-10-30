@@ -2,6 +2,7 @@ import requests
 import sqlite3
 from datetime import datetime
 import time
+import json
 
 
 DEFAULT_ADD = 2
@@ -10,6 +11,43 @@ DEFAULT_ADD = 2
 hotmail_num_query = 'http://bee-mails.com/getStock?emailType=hotmail'
 credits_query = 'http://bee-mails.com/getBalance?key=e83e8c2cea5b4e79b615f6d3d00d2fee539879'
 hotmail_extract_query = f'http://bee-mails.com/getEmail?num={DEFAULT_ADD}&key=e83e8c2cea5b4e79b615f6d3d00d2fee539879&emailType=hotmail&format=txt'
+
+# Function to get the oldest unused email from the database
+def get_oldest_unused_email():
+    # Connect to the database
+    conn = sqlite3.connect('database.db')
+    cursor = conn.cursor()
+    
+    query = '''
+        SELECT email_id, refresh_token, client_id
+        FROM emails
+        WHERE used = FALSE 
+          AND verified = FALSE 
+          AND steam_guard = FALSE
+          AND email_id NOT IN (
+              SELECT email_id FROM steam_accounts
+          )
+        ORDER BY extraction_time ASC
+        LIMIT 1
+    '''
+    
+    cursor.execute(query)
+    result = cursor.fetchone()
+    
+    # Close the cursor and the connection
+    cursor.close()
+    conn.close()
+    
+    if result:
+        email_id, refresh_token, client_id = result
+        return {
+            "email_id": email_id,
+            "refresh_token": refresh_token,
+            "client_id": client_id
+        }
+    else:
+        return None
+
 
 # Function to get Hotmail stock information
 def fetch_hotmail_stock():
@@ -25,17 +63,17 @@ def fetch_credits_balance():
 def update_emails_database():
 
     # by default assume not enough for safety purpose
-    not_enough_emails = True
+    not_enough_stock = True
 
-    while not_enough_emails:
+    while not_enough_stock:
         hotmail_stock_json = fetch_hotmail_stock()
 
-        if hotmail_stock_json['data']<DEFAULT_ADD:
+        if hotmail_stock_json['data']<=DEFAULT_ADD:
             print('Not enough emails, trying again after 4 seconds...')
             time.sleep(4)
 
         else:
-            not_enough_emails = False
+            not_enough_stock = False
 
     response = requests.get(hotmail_extract_query)
     content = response.content
@@ -113,6 +151,34 @@ def print_all_records():
     conn.close()
 
 
+def update_created_successfully(email_id, created_successfully_but_no_steamguard):
+    try:
+        conn = sqlite3.connect('database.db')
+        cursor = conn.cursor()
+        
+        # Update the created_successfully_but_no_steamguard field for the specified email
+        cursor.execute('''
+            UPDATE steam_accounts
+            SET created_successfully_but_no_steamguard = ?
+            WHERE email_id = ?
+        ''', (created_successfully_but_no_steamguard, email_id))
+        
+        # Commit the changes
+        conn.commit()
+        
+        # Check if any row was updated
+        if cursor.rowcount == 0:
+            print(f"No account found with email: {email_id}")
+        else:
+            print(f"Updated created_successfully_but_no_steamguard for {email_id} to {created_successfully_but_no_steamguard}")
+    
+    except sqlite3.Error as e:
+        print(f"Database error: {e}")
+    
+    finally:
+        conn.close()
+
+
 def check_database():
     try:
         # Connect to the database
@@ -139,8 +205,22 @@ def check_database():
 def initialize_database():
     conn = sqlite3.connect('database.db')
     cursor = conn.cursor()
+
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS emails (
+            email_id TEXT PRIMARY KEY,
+            password TEXT,
+            refresh_token TEXT,
+            client_id TEXT,
+            extraction_time INTEGER,
+            human_readable_time TEXT,
+            used BOOLEAN DEFAULT FALSE,
+            verified BOOLEAN DEFAULT FALSE,
+            steam_guard BOOLEAN DEFAULT FALSE
+        )
+    ''')
     
-    # Create steam_accounts table
+    # Create steam_accounts table with additional fields
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS steam_accounts (
             email_id TEXT PRIMARY KEY,
@@ -149,6 +229,8 @@ def initialize_database():
             email_verified BOOLEAN,
             steamguard_enabled BOOLEAN,
             shared_secret TEXT,
+            identity_secret TEXT,  -- New field added
+            created_successfully_but_no_steamguard BOOLEAN,  -- New field added
             createdAt INTEGER,
             createdAt_human_readable TEXT,
             FOREIGN KEY (email_id) REFERENCES emails(email_id) ON DELETE CASCADE
@@ -178,37 +260,66 @@ def initialize_database():
     conn.close()
 
 def create_steam_account(email_id, username, password):
-   try:
-       conn = sqlite3.connect('database.db')
-       cursor = conn.cursor()
-       
-       # Check if email exists and get verification status
-       cursor.execute('SELECT verified, steam_guard FROM emails WHERE email_id = ?', (email_id,))
-       result = cursor.fetchone()
-       
-       if result is None:
-           raise ValueError(f"Email {email_id} does not exist in emails table")
-           
-       email_verified, steam_guard = result
-       current_timestamp = int(time.time())
-       human_readable = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-       
-       cursor.execute('''
-           INSERT INTO steam_accounts 
-           (email_id, username, password, email_verified, steamguard_enabled, 
-           shared_secret, createdAt, createdAt_human_readable)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-       ''', (email_id, username, password, email_verified, steam_guard, 
-             "", current_timestamp, human_readable))
-       
-       conn.commit()
-       return True
-       
-   except sqlite3.Error as e:
-       print(f"Database error: {e}")
-       return False
-   finally:
-       conn.close()
+    try:
+        conn = sqlite3.connect('database.db')
+        cursor = conn.cursor()
+        
+        # Check if email exists and get verification status
+        cursor.execute('SELECT email_verified, steam_guard FROM emails WHERE email_id = ?', (email_id,))
+        result = cursor.fetchone()
+        
+        if result is None:
+            raise ValueError(f"Email {email_id} does not exist in emails table")
+            
+        email_verified, steam_guard = result
+        current_timestamp = int(time.time())
+        human_readable = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        
+        # Insert into steam_accounts with default values for new fields
+        cursor.execute('''
+            INSERT INTO steam_accounts 
+            (email_id, username, password, email_verified, steamguard_enabled, 
+            shared_secret, identity_secret, created_successfully_but_no_steamguard,
+            createdAt, createdAt_human_readable)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ''', (email_id, username, password, email_verified, steam_guard, 
+              "", "", False,  # Set shared_secret and identity_secret to blank, created_successfully_but_no_steamguard to False
+              current_timestamp, human_readable))
+        
+        conn.commit()
+        print("Steam account created successfully.")
+    
+    except Exception as e:
+        print(f"An error occurred: {e}")
+    
+    finally:
+        conn.close()
+
+
+def update_email_used_status(email_id, used):
+    try:
+         conn = sqlite3.connect('database.db')
+         cursor = conn.cursor()
+         
+         # Check if email exists
+         cursor.execute('SELECT 1 FROM emails WHERE email_id = ?', (email_id,))
+         if not cursor.fetchone():
+              raise ValueError(f"Email {email_id} does not exist")
+              
+         cursor.execute('''
+              UPDATE emails 
+              SET used = ?
+              WHERE email_id = ?
+         ''', (used, email_id))
+         
+         conn.commit()
+         return True
+         
+    except sqlite3.Error as e:
+         print(f"Database error: {e}")
+         return False
+    finally:
+         conn.close()
 
 def update_shared_secret(email_id, shared_secret):
    try:
@@ -299,38 +410,6 @@ def update_steamguard_status(email_id, steam_guard):
    except sqlite3.Error as e:
        print(f"Database error: {e}")
        return False
-   finally:
-       conn.close()
-
-def get_steam_account(email_id):
-   try:
-       conn = sqlite3.connect('database.db')
-       cursor = conn.cursor()
-       
-       cursor.execute('SELECT * FROM steam_accounts WHERE email_id = ?', (email_id,))
-       account = cursor.fetchone()
-       
-       return account
-       
-   except sqlite3.Error as e:
-       print(f"Database error: {e}")
-       return None
-   finally:
-       conn.close()
-
-def print_all_steam_accounts():
-   try:
-       conn = sqlite3.connect('database.db')
-       cursor = conn.cursor()
-       
-       cursor.execute('SELECT * FROM steam_accounts')
-       accounts = cursor.fetchall()
-       
-       for account in accounts:
-           print(account)
-           
-   except sqlite3.Error as e:
-       print(f"Database error: {e}")
    finally:
        conn.close()
 
@@ -488,11 +567,6 @@ def get_prime_accounts():
     finally:
         conn.close()
 
-
-
-import json
-import sqlite3
-
 def dump_database_to_json():
     try:
         conn = sqlite3.connect('database.db')
@@ -501,13 +575,14 @@ def dump_database_to_json():
         # Query all data from steam_accounts table
         cursor.execute('''
             SELECT email_id, username, password, email_verified, steamguard_enabled,
-                   shared_secret, createdAt, createdAt_human_readable
+                   shared_secret, identity_secret, created_successfully_but_no_steamguard,
+                   createdAt, createdAt_human_readable
             FROM steam_accounts
         ''')
         
         accounts = []
         for row in cursor.fetchall():
-            email_id, username, password, email_verified, steamguard_enabled, shared_secret, created_at, created_at_human = row
+            email_id, username, password, email_verified, steamguard_enabled, shared_secret, identity_secret, created_successfully_but_no_steamguard, created_at, created_at_human = row
             
             # Get tags associated with the account
             cursor.execute('''
@@ -529,6 +604,7 @@ def dump_database_to_json():
                 },
                 "email_verified": email_verified,
                 "steamguard_enabled": steamguard_enabled,
+                "created_successfully_but_no_steamguard": created_successfully_but_no_steamguard,  # Added here
                 "metadata": {
                     "createdAt": created_at,
                     "createdAt_human_readable": created_at_human,
@@ -536,14 +612,15 @@ def dump_database_to_json():
                     "guard": "mobile" if steamguard_enabled else "none"
                 },
                 "steamguard": {
-                    "shared_secret": shared_secret
+                    "shared_secret": shared_secret,
+                    "identity_secret": identity_secret  # Added here
                 }
             }
             
             accounts.append(account_data)
         
-        # Write to JSON file
-        with open('steam_accounts.json', 'w') as json_file:
+        # Write to JSON file with UTF-8 encoding
+        with open('steam_accounts.json', 'w', encoding='utf-8') as json_file:
             json.dump(accounts, json_file, indent=4)
         
         print("Database successfully dumped to steam_accounts.json")
@@ -552,3 +629,5 @@ def dump_database_to_json():
         print(f"Database error: {e}")
     finally:
         conn.close()
+
+initialize_database()
