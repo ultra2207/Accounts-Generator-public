@@ -67,16 +67,23 @@ def update_emails_database():
 
     while not_enough_stock:
         hotmail_stock_json = fetch_hotmail_stock()
+        # Use .get() to safely access 'data', defaulting to 0 if 'data' is missing
+        stock_data = hotmail_stock_json.get('data', 0)
 
-        if hotmail_stock_json['data']<=DEFAULT_ADD:
+        # Check stock level
+        if stock_data <= DEFAULT_ADD:
             print('Not enough emails, trying again after 4 seconds...')
             time.sleep(4)
 
         else:
-            not_enough_stock = False
+            response = requests.get(hotmail_extract_query)
+            content = response.content.decode('utf-8')
+            if '"error"' in content or '"success":false' in content:
+                print('Error extracting emails, trying again after 4 seconds...')
+                time.sleep(4)
+            else:
+                not_enough_stock = False
 
-    response = requests.get(hotmail_extract_query)
-    content = response.content
     
     # Connect to SQLite database
     conn = sqlite3.connect('database.db')
@@ -98,7 +105,7 @@ def update_emails_database():
     ''')
     
     # Process the content
-    lines = content.decode().split('\r\n')
+    lines = content.split('\r\n')
     added_emails = []
     
     current_timestamp = int(time.time())
@@ -166,14 +173,18 @@ def check_database():
         conn = sqlite3.connect('database.db')
         cursor = conn.cursor()
         
-        # Count the number of rows in emails table
-        cursor.execute('SELECT COUNT(*) FROM emails')
+        # Count the number of rows in emails table that meet the criteria
+        cursor.execute('''
+            SELECT COUNT(*)
+            FROM emails
+            WHERE used = FALSE AND verified = FALSE AND steam_guard = FALSE
+        ''')
         count = cursor.fetchone()[0]
         
         # Close connection
         conn.close()
         
-        # Return False if less than 2 emails, otherwise return count
+        # Return False if less than 2 emails meet the criteria, otherwise return count
         return count if count >= 2 else False
         
     except sqlite3.Error as e:
@@ -246,7 +257,7 @@ def create_steam_account(email_id, username, password):
         cursor = conn.cursor()
         
         # Check if email exists and get verification status
-        cursor.execute('SELECT email_verified, steam_guard FROM emails WHERE email_id = ?', (email_id,))
+        cursor.execute('SELECT verified, steam_guard FROM emails WHERE email_id = ?', (email_id,))
         result = cursor.fetchone()
         
         if result is None:
