@@ -12,7 +12,6 @@ headers = {
     'Accept-Language': 'en-US,en;q=0.8',
     'Connection': 'keep-alive',
     'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-    # 'Cookie': 'browserid=3740895556255615420; timezoneOffset=19800,0; steamCountry=IN%7C10ac6b358a2afe5a29c7fcdc3e8e26fd; sessionid=ed552f3a771731a325535b61',
     'Origin': 'https://store.steampowered.com',
     'Referer': 'https://store.steampowered.com/join',
     'Sec-Fetch-Dest': 'empty',
