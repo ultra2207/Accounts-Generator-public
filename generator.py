@@ -4,7 +4,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 import requests
 from bs4 import BeautifulSoup
-from utils import change_ip, read_config, get_headers, generate_random_account_name, generate_random_password, get_headers_ap, check_account_name_availability, check_password_availability 
+from zutils import change_ip, read_config, get_headers, generate_random_account_name, generate_random_password, get_headers_ap, check_account_name_availability, check_password_availability 
 from zemailutils import pop_verify_email_url
 import capsolver
 from fake_useragent import UserAgent
@@ -13,7 +13,7 @@ from zdatabaseutils import (
     get_oldest_unused_email, check_database, create_steam_account_database,
     update_email_verification_status, update_emails_database,
 )
-from steamguard import add_steamguard #please implement this function  
+from zsetamguard import add_steamguard #please implement this function  
 
 ua = UserAgent()
 

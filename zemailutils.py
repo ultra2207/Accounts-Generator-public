@@ -1,4 +1,4 @@
-from utils import read_config, get_headers_email
+from zutils import read_config, get_headers_email
 import imaplib
 import poplib
 import re
