@@ -5,8 +5,10 @@ import re
 import time
 from urllib.parse import urlparse, parse_qs
 from bs4 import BeautifulSoup
+import requests
+import base64
 
-def imap_verify_email_url(email, password, session, g_creationSessionID, useragent):
+def imap_verify_email_url(email, password, session, g_creationSessionID, useragent): # not supported on beemail (do not use)
     config_data = read_config('config.json')
     email_url = config_data['email_url']
     use_ssl = config_data['ssl']
@@ -110,65 +112,79 @@ def imap_verify_email_url(email, password, session, g_creationSessionID, userage
 
 
 
-def pop_verify_email_url(email, password, session, g_creationSessionID, useragent): # switch this to refresh token
-    config_data = read_config('config.json')
-    email_url = config_data['email_url']
-    use_ssl = config_data['ssl']
+def pop_verify_email_url(email_address, refresh_token, client_id, session, g_creationSessionID, useragent):
     # Maximum number of attempts
     max_attempts = 6
     attempts = 0
-    pop3_server = email_url  # Replace with actual POP3 server address
-    username = email
-    password = password
-    # Choose the port to use: 110 for standard POP3, 995 for secure POP3
-    pop3_port = 995 if use_ssl else 110
     href = ''
     urls = []
+
     while attempts < max_attempts:
-        if use_ssl:
-            mail = poplib.POP3_SSL(pop3_server, pop3_port)
-        else:
-            mail = poplib.POP3(pop3_server, pop3_port)
-        mail.user(username)
-        mail.pass_(password)
-        # Get list of emails
-        num_messages = len(mail.list()[1])
+        try:
+            # Get access token
+            data = {
+                'client_id': client_id,
+                'grant_type': 'refresh_token',
+                'refresh_token': refresh_token
+            }
+            ret = requests.post('https://login.live.com/oauth20_token.srf', data=data)
+            access_token = ret.json()['access_token']
+            
+            # Connect to email
+            server = connect_to_email(email_address, access_token)
+            if not server:
+                print("Failed to connect to email server")
+                attempts += 1
+                time.sleep(5)
+                continue
 
-        for i in range(num_messages):
-            # Get email content
-            raw_email = b'\n'.join(mail.retr(i + 1)[1])
-            text_body = raw_email.decode("utf-8")
+            # Get list of emails
+            num_messages = len(server.list()[1])
 
-            # Search for links
-            url_pattern = r'https://store.steampowered.com/account/newaccountverification\?stoken=3D[^\n]*\n[^\n]*\n[^\n]*\n\n\n'
-            found_urls = re.findall(url_pattern, text_body)
-            for url in found_urls:
-                # Clean up URL
-                cleaned_url = url.replace("=3D", "=").replace("=\n", "").replace("\n", "")
-                urls.append(cleaned_url)
+            for i in range(num_messages):
+                # Get email content
+                raw_email = b'\n'.join(server.retr(i + 1)[1])
+                text_body = raw_email.decode("utf-8")
 
-        # Check for correct URL
-        for url in urls:
-            # Parse URL
-            parsed_url = urlparse(url)
-            # Extract query string
-            query_string = parsed_url.query
-            # Parse query string into a dictionary
-            params = parse_qs(query_string)
-            creationid = params.get('creationid')
-            if creationid and creationid[0] == g_creationSessionID:
-                href = url
+                # Search for links
+                url_pattern = r'https://store.steampowered.com/account/newaccountverification\?stoken=3D[^\n]*\n[^\n]*\n[^\n]*\n\n\n'
+                found_urls = re.findall(url_pattern, text_body)
+                for url in found_urls:
+                    # Clean up URL
+                    cleaned_url = url.replace("=3D", "=").replace("=\n", "").replace("\n", "")
+                    urls.append(cleaned_url)
+
+            # Check for correct URL
+            for url in urls:
+                # Parse URL
+                parsed_url = urlparse(url)
+                # Extract query string
+                query_string = parsed_url.query
+                # Parse query string into a dictionary
+                params = parse_qs(query_string)
+                creationid = params.get('creationid')
+                if creationid and creationid[0] == g_creationSessionID:
+                    href = url
+                    break
+
+            if href == "":
+                print("No matching email or link found, retrying")
+                attempts += 1
+                time.sleep(5)
+            else:
                 break
 
-        if href == "":
-            print("No matching email or link found, retrying")
+            server.quit()
+
+        except Exception as e:
+            print(f"Error occurred: {e}")
             attempts += 1
             time.sleep(5)
-        else:
-            break
-    mail.quit()
+
     if attempts == max_attempts:
         print("Max attempts reached, unable to retrieve email or link")
+        return False
+
     headers = get_headers_email(useragent)
 
     if href != '':
@@ -184,3 +200,16 @@ def pop_verify_email_url(email, password, session, g_creationSessionID, useragen
     else:
         print('Failed to retrieve verification link')
         return False
+
+
+def connect_to_email(email_address, access_token):
+    try:
+        server = poplib.POP3_SSL('outlook.office365.com', 995)
+        auth_string = f"user={email_address}\1auth=Bearer {access_token}\1\1"
+        encoded_auth_string = base64.b64encode(auth_string.encode("utf-8")).decode("utf-8")
+        server._shortcmd('AUTH XOAUTH2')
+        server._shortcmd(f'{encoded_auth_string}')
+        return server
+    except Exception as e:
+        print(f"Login failed: {e}")
+        return None
