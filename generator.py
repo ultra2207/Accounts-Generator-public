@@ -228,6 +228,7 @@ def create_steam_account(accountname, pass_word, lt, g_creationSessionID, g_embe
             result = response.json()
             # print(result)
             create_steam_account_database(email, pass_word, accountname)
+            
             add_steamguard(email, refresh_token, client_id, steamguardproxy) # add steamguard template
         else:
             print('Failed to send request. HTTP Error:', response.status_code)

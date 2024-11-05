@@ -1,86 +1,130 @@
 
-from zdatabaseutils import update_secrets, update_steamguard_status, create_steam_account_database
-from zguardemailutils import get_steam_authenticator_code
+from zdatabaseutils import update_secrets, update_steamguard_status
+from zguardemailutils import get_steam_authenticator_code, build_steamguard_command
 import sqlite3
-import wexpect
+import time
+import pyautogui
+import pygetwindow as gw
 import json
 import os
 
 
-def add_steamguard(email, steamguardproxy, refresh_token, client_id, visible=False):
+def add_steamguard(email, refresh_token, client_id, steamguardproxy):
     username, password = get_steam_account_credentials(email)
     if not username or not password:
         print(f"Steam account with email {email} not found in the database.")
         return
+    print(f'username: {username}, password: {password}')
 
-    env = os.environ.copy()
-    if steamguardproxy != 0:
-        env['HTTP_PROXY'] = steamguardproxy
-        env['HTTPS_PROXY'] = steamguardproxy
+    os.startfile("C:\\Windows\\System32\\cmd.exe")
 
-    try:
-        # Start steamguard.exe using wexpect.spawn with the environment variables
-        process = wexpect.spawn("steamguard setup")
+    time.sleep(1)
 
-        # Interact with the prompts
-        process.expect("Enter username:")
-        process.sendline(username)
-        if visible:
-            print(f"Sent username: {username}")
+    cmd_window = gw.getWindowsWithTitle(r"C:\Windows\System32\cmd.exe")
+    if not cmd_window:
+        return False
+    
+    cmd_window[0].activate()
+    time.sleep(0.2)
+    if steamguardproxy!=0:
+        proxy_command = build_steamguard_command(steamguardproxy)
+        pyautogui.write(proxy_command)
 
-        process.expect("Enter password:")
-        process.sendline(password)
-        if visible:
-            print("Sent password.")
+    else:
+        pyautogui.write("steamguard setup")
+    pyautogui.press("enter")
 
-        # Wait for the continue prompt
-        process.expect("continue")
-        process.sendline("")  # Send Enter to continue
-        if visible:
-            print("Sent continue command.")
+    time.sleep(1.5)
+    cmd_window[0].activate()
+    pyautogui.write(username)
+    pyautogui.press("enter")
 
-        # Wait for auth code prompt and send it
-        process.expect("Enter email code:")
-        auth_code = input("Enter auth code: ")
-        process.sendline(auth_code)
-        if visible:
-            print(f"Sent auth code: {auth_code}")
+    time.sleep(0.5)
 
-        # Wait for process to complete and read output
-        process.expect(wexpect.EOF)
-        output = process.before.decode('utf-8')
-        if visible:
-            print("Process output:")
-            print(output)
+    pyautogui.write(password)
+    pyautogui.press("enter")
 
-        # Check for .maFile
-        mafile_path = os.path.join(
-            os.path.expanduser('~'), 
-            'AppData/Roaming/steamguard-cli/maFiles', 
-            f'{username}.maFile'
-        )
+    time.sleep(7)
+    # by the point its retuned the steamguard cli will be ready
+    auth_code = get_steam_authenticator_code(email, refresh_token, client_id)
 
-        try:
-            with open(mafile_path, 'r') as file:
-                mafile_data = json.load(file)
+    if not auth_code:
+        print("Failed to retrieve Steam Guard auth code.")   # production code
+        return False
+    else:
+        auth_code = auth_code.upper()
+    
+    # For manual user input, ensure the entered auth code is in uppercase:
+    # auth_code = str(input("Enter auth code: ")).upper()
 
-                identity_secret = mafile_data.get('identity_secret', '')
-                shared_secret = mafile_data.get('shared_secret', '')
+    # activate the window again
+    cmd_window[0].activate()
 
-                update_secrets(email, identity_secret, shared_secret)
-                update_steamguard_status(email, True)
-                print("Steam Guard setup completed successfully!")
+    pyautogui.press("enter")
 
-        except FileNotFoundError:
-            print(f"maFile not found for username: {username}")
-        except json.JSONDecodeError:
-            print(f"Error reading maFile for username: {username}")
-        except Exception as e:
-            print(f"An error occurred while processing maFile: {e}")
+    time.sleep(2)
+    cmd_window[0].activate()
+    pyautogui.write(auth_code)
+    pyautogui.press("enter")
 
-    except wexpect.ExceptionWexpect as e:
-        print(f"Failed to execute steamguard command: {e}")
+    time.sleep(2)
 
+    # Look for the maFile with a max wait time of 30 seconds
+    mafile_dir = r'C:\Users\tempS\AppData\Roaming\steamguard-cli\maFiles'
+    manifest_path = os.path.join(mafile_dir, 'manifest.json')
+    start_time = time.time()
+
+    # Loop to wait up to 30 seconds for username entry in manifest.json
+    while time.time() - start_time < 15:
+        # Check if manifest.json exists
+        if os.path.exists(manifest_path):
+            try:
+                # Load the manifest.json
+                with open(manifest_path, 'r', encoding='utf-8') as manifest_file:
+                    manifest_data = json.load(manifest_file)
+
+                # Look for the matching username in manifest.json entries
+                matching_entry = next(
+                    (entry for entry in manifest_data.get('entries', []) if entry.get('account_name') == username),
+                    None
+                )
+
+                # If matching entry is found, check for corresponding maFile
+                if matching_entry:
+                    mafile_path = os.path.join(mafile_dir, matching_entry['filename'])
+                    
+                    # Verify if the corresponding maFile exists
+                    if os.path.exists(mafile_path):
+                        # Process maFile data if found
+                        try:
+                            with open(mafile_path, 'r', encoding='utf-8') as file:
+                                mafile_data = json.load(file)
+                                identity_secret = mafile_data.get('identity_secret', '')
+                                shared_secret = mafile_data.get('shared_secret', '')
+                                
+                                # Update secrets and steamguard status
+                                update_secrets(email, identity_secret, shared_secret)
+                                update_steamguard_status(email, True)
+                                print("Steam Guard setup completed successfully!")
+                                time.sleep(10)
+                                cmd_window[0].close()  # Close the command window
+                                return True
+                        except json.JSONDecodeError:
+                            print(f"Error reading maFile for username: {username}")
+                        except Exception as e:
+                            print(f"An error occurred while processing maFile: {e}")
+                        return False
+                else:
+                    print(f"Username {username} not found in manifest.json.")
+            except json.JSONDecodeError:
+                print("Error reading manifest.json.")
+            except Exception as e:
+                print(f"An error occurred while processing manifest.json: {e}")
+            
+        time.sleep(1)
+
+    print(f"Username {username} not found in manifest.json or maFile within the 30-second wait time.")
+    return False
 
 
 
@@ -107,9 +151,4 @@ def get_steam_account_credentials(email_id, db_path="database.db"):
     except sqlite3.Error as e:
         print(f"An error occurred: {e}")
         return None, None
-    
 
-
-add_steamguard('romano.rebuild689@passmail.net', 0, 'refresh_token', 'client_id', visible=True)
-
-# auth_code = get_steam_authenticator_code(email, refresh_token, client_id)

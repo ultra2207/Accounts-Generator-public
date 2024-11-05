@@ -146,3 +146,35 @@ def fetch_older_emails(server, skip_first=True, limit=40):
         print(f"Error fetching older emails: {e}")
         return []
     
+
+def build_steamguard_command(steamguard_proxy: str) -> str:
+    """
+    Constructs the steamguard setup command with a proxy and optional credentials.
+
+    Parameters:
+    - steamguard_proxy: str - A string in the format "proxy_address;username;password".
+      If username and password are not needed, use the format "proxy_address;;".
+
+    Returns:
+    - str: The full command to run `steamguard setup` with proxy settings.
+    """
+    # Split the steamguard_proxy string
+    parts = steamguard_proxy.split(';')
+    proxy_address = parts[0]
+    username = parts[1] if len(parts) > 1 and parts[1] else None
+    password = parts[2] if len(parts) > 2 and parts[2] else None
+
+    # Base command for steamguard setup
+    command = ["steamguard", "setup"]
+
+    # Add the --http_proxy argument if a proxy address is provided
+    if proxy_address:
+        command.extend(["--http-proxy", proxy_address])
+
+    # Add the --proxy_credentials argument if both username and password are provided
+    if username and password:
+        credentials = f"{username}:{password}"
+        command.extend(["--proxy-credentials", credentials])
+
+    # Join the command list into a single string for execution
+    return " ".join(command)
