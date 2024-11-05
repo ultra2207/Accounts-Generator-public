@@ -66,7 +66,7 @@ def main(email, password, proxy_info=0, proxy_queue=0, retries=3):
                     response = session.get(url, headers=headers, params=params, data=data)
                     soup = BeautifulSoup(response.content, "html.parser")
                     init_id = soup.find("input", {"id": "init_id"})["value"]
-                    break  # Exit loop if init_id is successfully obtained
+                    break
                 except Exception:
                     print("Failed to open login page:")
                     retry_count += 1
@@ -112,7 +112,7 @@ def main(email, password, proxy_info=0, proxy_queue=0, retries=3):
                     ajax_retry_count = 0
                     while ajax_retry_count < retries:
                         try:
-                            ajax_check_email_verified(sessionid, cookie_str, session, email, password, useragent, email_address, refresh_token, client_id, steamguardporxy=proxy_url) # fix this when actually implemented
+                            ajax_check_email_verified(sessionid, cookie_str, session, email, password, useragent, email_address, refresh_token, client_id, steamguardproxy=proxy_url) # fix this when actually implemented
                             break
                         except Exception as e:
                             print(f'Error during ajax process: {str(e)}')
@@ -148,7 +148,7 @@ def get_gRecaptchaResponse():
     return solution['gRecaptchaResponse']
 
 
-def ajax_check_email_verified(g_creationSessionID, cookie_str, session, email, pwd, useragent, email_address, refresh_token, client_id, steamguardporxy):
+def ajax_check_email_verified(g_creationSessionID, cookie_str, session, email, pwd, useragent, email_address, refresh_token, client_id, steamguardproxy):
     if not g_creationSessionID:
         return
 
@@ -191,7 +191,7 @@ def ajax_check_email_verified(g_creationSessionID, cookie_str, session, email, p
                             break  # Exit loop if password is available
                         else:
                             print("Password unavailable, generating a new password")
-                create_steam_account(account_name, password, 1, g_creationSessionID, 0, False, cookie_str, session, email, pwd, useragent, steamguardporxy)
+                create_steam_account(account_name, password, 1, g_creationSessionID, 0, False, cookie_str, session, email, pwd, useragent, steamguardproxy, refresh_token, client_id)
                 break
             else:
                 print('Waiting for email verification')
@@ -205,7 +205,7 @@ def ajax_check_email_verified(g_creationSessionID, cookie_str, session, email, p
 
 
 #here do it repeatedly up to 3 times for success and then ssave to file with true or false success and if true then add steamguard on the same stick proxy session
-def create_steam_account(accountname, pass_word, lt, g_creationSessionID, g_embeddedAppID, g_bGuest, cookie_str, session, email, pwd, useragent, steamguardporxy=0): 
+def create_steam_account(accountname, pass_word, lt, g_creationSessionID, g_embeddedAppID, g_bGuest, cookie_str, session, email, pwd, useragent, refresh_token, client_id, steamguardproxy): 
     iAjaxCalls = 0  # Simulating ++iAjaxCalls
     ap_headers = get_headers_ap(useragent, cookie_str)
     # Prepare parameters for the POST request
@@ -228,7 +228,7 @@ def create_steam_account(accountname, pass_word, lt, g_creationSessionID, g_embe
             result = response.json()
             # print(result)
             create_steam_account_database(email, pass_word, accountname)
-            add_steamguard(email, steamguardporxy) # add steamguard template
+            add_steamguard(email, refresh_token, client_id, steamguardproxy) # add steamguard template
         else:
             print('Failed to send request. HTTP Error:', response.status_code)
     except Exception as e:
