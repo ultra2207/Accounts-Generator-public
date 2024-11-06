@@ -152,3 +152,14 @@ def get_steam_account_credentials(email_id, db_path="database.db"):
         print(f"An error occurred: {e}")
         return None, None
 
+def format_proxy_for_steamguard(proxy):
+    # Remove the "socks5://" prefix
+    proxy = proxy.replace("socks5://", "")
+    
+    # Split the proxy string into the main components
+    user_pass, address = proxy.split('@')
+    username, password = user_pass.split(':')
+    
+    # Format the result
+    formatted_proxy = f"{address};{username};{password}"
+    return formatted_proxy

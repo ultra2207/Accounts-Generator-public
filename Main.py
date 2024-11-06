@@ -1,10 +1,13 @@
-import queue
 import random
 import time
-from concurrent.futures import ThreadPoolExecutor
-import requests
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from tqdm import tqdm
 from bs4 import BeautifulSoup
-from zutils import change_ip, read_config, get_headers, generate_random_account_name, generate_random_password, get_headers_ap, check_account_name_availability, check_password_availability 
+from zutils import (
+    get_new_session_and_proxy, get_headers, generate_random_account_name,
+    generate_random_password, get_headers_ap,
+    check_account_name_availability, check_password_availability, load_config
+)
 from zemailutils import pop_verify_email_url
 import capsolver
 from fake_useragent import UserAgent
@@ -13,13 +16,10 @@ from zdatabaseutils import (
     get_oldest_unused_email, check_database, create_steam_account_database,
     update_email_verification_status, update_emails_database,
 )
-from zsetamguard import add_steamguard #please implement this function  
+from zsetamguard import add_steamguard, format_proxy_for_steamguard
 
-ua = UserAgent()
 
-capsolver.api_key = "CAP-DCAB057D061E0DB717CD789F2810ADD7"
-
-def main(email, password, proxy_info=0, proxy_queue=0, retries=3):
+def create_account_thread(use_proxy=True, retries=3):
     main_retry_count = 0
     email_count = check_database()
     if not email_count:
@@ -32,22 +32,12 @@ def main(email, password, proxy_info=0, proxy_queue=0, retries=3):
             client_id = email_json["client_id"]
     
     while main_retry_count < retries:
-        session = requests.Session()
+        ua = UserAgent()
         useragent = ua.random
+        
         try:           
-            if proxy_info !=0 or proxy_queue !=0:
-            # Parse proxy information
-                proxy_ip, proxy_port, username, password = proxy_info.split(":")
-                # Build proxy URL
-                proxy_url = f"http://{username}:{password}@{proxy_ip}:{proxy_port}"
-                # Set proxy
-                proxies = {
-                    "http": proxy_url,
-                    "https": proxy_url
-                }
-                
-                session.proxies = proxies
-                change_ip(proxy_info)
+            session, proxy_url = get_new_session_and_proxy()
+            steamguard_formatted_proxy = format_proxy_for_steamguard(proxy_url)
 
             headers = get_headers(useragent)
             url = "https://store.steampowered.com/join/"
@@ -71,7 +61,8 @@ def main(email, password, proxy_info=0, proxy_queue=0, retries=3):
                     print("Failed to open login page:")
                     retry_count += 1
                     if retry_count < max_retries:
-                        change_ip(proxy_info)
+                        session, proxy_url = get_new_session_and_proxy()
+                        steamguard_formatted_proxy = format_proxy_for_steamguard(proxy_url)
                         print("Switching IP and retrying")
                     else:
                         raise Exception("Get init_id failed.")
@@ -95,7 +86,7 @@ def main(email, password, proxy_info=0, proxy_queue=0, retries=3):
                 headers = get_headers(useragent, cookie_str)
                 url = "https://store.steampowered.com/join/ajaxverifyemail"
                 data = {
-                    "email": email,
+                    "email": email_address,
                     "captchagid": gid,
                     "captcha_text": gRecaptchaResponse,
                     "elang": '0',
@@ -104,7 +95,7 @@ def main(email, password, proxy_info=0, proxy_queue=0, retries=3):
                 }
                 response = session.post(url, headers=headers, data=data)
 
-                # here email is used check
+                # here email_address is used check
                 if response.json()['success'] == 1:
                     sessionid = response.json()['sessionid']
                     print(sessionid)
@@ -112,7 +103,7 @@ def main(email, password, proxy_info=0, proxy_queue=0, retries=3):
                     ajax_retry_count = 0
                     while ajax_retry_count < retries:
                         try:
-                            ajax_check_email_verified(sessionid, cookie_str, session, email, password, useragent, email_address, refresh_token, client_id, steamguardproxy=proxy_url) # fix this when actually implemented
+                            ajax_check_email_verified(sessionid, cookie_str, session, useragent, email_address, refresh_token, client_id, steamguardproxy=steamguard_formatted_proxy)
                             break
                         except Exception as e:
                             print(f'Error during ajax process: {str(e)}')
@@ -123,7 +114,7 @@ def main(email, password, proxy_info=0, proxy_queue=0, retries=3):
                     raise Exception("Captcha verification failed")
                 print(response.text)
                 session.close()
-                proxy_queue.put(proxy_info)
+
                 break
             else:
                 raise Exception("Captcha verification timed out")
@@ -132,9 +123,6 @@ def main(email, password, proxy_info=0, proxy_queue=0, retries=3):
             main_retry_count += 1
             if main_retry_count >= retries:
                 session.close()
-                proxy_queue.put(proxy_info)
-                with open('rgerror.txt', 'a', encoding='utf-8') as file:
-                    file.write(f"{email}----{password}\n")
 
 
 def get_gRecaptchaResponse():
@@ -148,7 +136,7 @@ def get_gRecaptchaResponse():
     return solution['gRecaptchaResponse']
 
 
-def ajax_check_email_verified(g_creationSessionID, cookie_str, session, email, pwd, useragent, email_address, refresh_token, client_id, steamguardproxy):
+def ajax_check_email_verified(g_creationSessionID, cookie_str, session, useragent, email_address, refresh_token, client_id, steamguardproxy):
     if not g_creationSessionID:
         return
 
@@ -191,7 +179,7 @@ def ajax_check_email_verified(g_creationSessionID, cookie_str, session, email, p
                             break  # Exit loop if password is available
                         else:
                             print("Password unavailable, generating a new password")
-                create_steam_account(account_name, password, 1, g_creationSessionID, 0, False, cookie_str, session, email, pwd, useragent, steamguardproxy, refresh_token, client_id)
+                create_steam_account(account_name, password, 1, g_creationSessionID, 0, False, cookie_str, session, email_address, useragent, refresh_token, client_id, steamguardproxy)
                 break
             else:
                 print('Waiting for email verification')
@@ -204,11 +192,10 @@ def ajax_check_email_verified(g_creationSessionID, cookie_str, session, email, p
 
 
 
-#here do it repeatedly up to 3 times for success and then ssave to file with true or false success and if true then add steamguard on the same stick proxy session
-def create_steam_account(accountname, pass_word, lt, g_creationSessionID, g_embeddedAppID, g_bGuest, cookie_str, session, email, pwd, useragent, refresh_token, client_id, steamguardproxy): 
+
+def create_steam_account(accountname, pass_word, lt, g_creationSessionID, g_embeddedAppID, g_bGuest, cookie_str, session, email_address, useragent, refresh_token, client_id, steamguardproxy):
     iAjaxCalls = 0  # Simulating ++iAjaxCalls
     ap_headers = get_headers_ap(useragent, cookie_str)
-    # Prepare parameters for the POST request
     data = {
         'accountname': accountname,
         'password': pass_word,
@@ -220,64 +207,53 @@ def create_steam_account(accountname, pass_word, lt, g_creationSessionID, g_embe
     }
 
     url = 'https://store.steampowered.com/' + 'join/createaccount/'
+    max_retries = 10
+    delay = 10  # Starting delay in seconds
 
-    try:
-        # Send POST request
-        response = session.post(url, data=data, headers=ap_headers)
-        if response.ok:
-            result = response.json()
-            # print(result)
-            create_steam_account_database(email, pass_word, accountname)
-            
-            add_steamguard(email, refresh_token, client_id, steamguardproxy) # add steamguard template
-        else:
-            print('Failed to send request. HTTP Error:', response.status_code)
-    except Exception as e:
-        print('An error occurred:', str(e))
-
-
-# Function to change IP
-def get_ip():
-    while True:
+    for attempt in range(max_retries):
         try:
-            proxy_ip = proxy_queue.get(block=True)  # Blocking retrieval
-            return proxy_ip
+            response = session.post(url, data=data, headers=ap_headers)
+            if response.ok:
+                result = response.json()
+                create_steam_account_database(email_address, pass_word, accountname)
+                add_steamguard(email_address, refresh_token, client_id, steamguardproxy)
+                print('Account created successfully.')
+                return result
+            else:
+                print(f'Attempt {attempt + 1}: Failed with status code {response.status_code}. Retrying in {delay} seconds...')
+        
         except Exception as e:
-            print(f"An error occurred while getting proxy IP: {e}")
-            time.sleep(5)  # Retry after waiting
+            print(f'Attempt {attempt + 1}: An error occurred: {str(e)}. Retrying in {delay} seconds...')
+        
+        # Wait before next retry and double the delay
+        time.sleep(delay)
+        delay *= 2
+
+    print('Failed to create account after multiple attempts.')
+    return None
 
 
+def main():
+    config = load_config()
 
+    # Retrieve executor number and API key
+    executor_num = config["executor_num"]
+    capsolver.api_key = config["capsolver_api_key"]
+    
+    executor = ThreadPoolExecutor(max_workers=executor_num)
 
-# Create ThreadPoolExecutor object, setting max concurrency to 10
-config_data = read_config('config.json')
-use_ssl = config_data['ssl']
-proxy_ips = config_data['proxy_ips']
-executornum = config_data['executornum']
+    def task():
+        create_account_thread()
 
-proxy_queue = queue.Queue()
-for proxy_ip in proxy_ips:
-    proxy_queue.put(proxy_ip)
+    futures = [executor.submit(task) for _ in range(executor_num)]
+    
+    with tqdm(total=executor_num) as pbar:
+        for future in as_completed(futures):
+            future.result()  # This will raise exceptions if any task failed
+            pbar.update(1)
 
+    executor.shutdown()
+    print("All tasks completed.")
 
-main("sivasai2207@gmail.com", "Riya@1588789")
-"""
-executor = ThreadPoolExecutor(max_workers=executornum)
-
-# Task simulation
-def task(email, password, proxy_ip, proxy_queue):
-    main(email, password, proxy_ip, proxy_queue)
-
-def start_tasks():
-    with open("email_password.txt", "r") as file:
-        emails_passwords = [line.strip().split("----") for line in file]
-        for email, password in emails_passwords:
-            proxy_ip = get_ip()
-            if proxy_ip:
-                executor.submit(task, email, password, proxy_ip, proxy_queue)
-
-# Start tasks
-start_tasks()
-# Wait for all tasks to complete
-executor.shutdown(wait=True)
-"""
+if __name__ == "__main__":
+    main()

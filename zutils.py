@@ -6,26 +6,30 @@ import requests
 from faker import Faker
 
 
-def change_ip(proxy_ip): #change this function to match your proxy provider's API
-    try:
-        # Split the proxy IP string
-        parts = proxy_ip.split(':')
-        # Extract sessID part
-        match = re.search(r"-sessID-(\w+)", parts[2])
-        sessID = match.group(1)
-        replaceip_url = f"http://{parts[0]}:9988/update?tunnelId=1911&sessID={sessID}&password={parts[3]}"
-        res = requests.get(replaceip_url)
-        if res.status_code == 200:
-            # print(f"IP changed successfully to {proxy_ip}.")
-            return True
-        else:
-            # print(f"Failed to change IP to {proxy_ip}.")
-            return False
-    except Exception as e:
-        # print(f"An error occurred: {e}")
-        return False
+def get_new_session_and_proxy(session_time=20):
+    # Define the base format for the proxy URL
+    proxy_ip_base = (
+        "socks5://ultra2207_pool-sageresolve_country-US_session-{session_id}"
+        "_sesstime-{session_time}:Riya1588789@proxy.suborbit.al:1337"
+    )
+
+    # Generate a random session ID (16-character hex string)
+    session_id = ''.join(random.choices(string.hexdigits[:16], k=16))
+
+    # Format the proxy URL with the new session ID and session time
+    proxy_url = proxy_ip_base.format(session_id=session_id, session_time=session_time)
     
-def read_config(filename):
+    proxies = {
+        "http": proxy_url,
+        "https": proxy_url
+    }
+
+    session = requests.Session()
+    session.proxies = proxies
+
+    return session, proxy_url
+    
+def load_config(filename='config.json'):
     with open(filename, 'r') as f:
         config = json.load(f)
     return config
