@@ -1,4 +1,4 @@
-from zutils import read_config, get_headers_email
+from zutils import load_config, get_headers_email
 import imaplib
 import poplib
 import re
@@ -8,8 +8,9 @@ from bs4 import BeautifulSoup
 import requests
 import base64
 
+
 def imap_verify_email_url(email, password, session, g_creationSessionID, useragent): # not supported on beemail (do not use)
-    config_data = read_config('config.json')
+    config_data = load_config('config.json')
     email_url = config_data['email_url']
     use_ssl = config_data['ssl']
     # Maximum number of attempts
@@ -109,7 +110,6 @@ def imap_verify_email_url(email, password, session, g_creationSessionID, userage
     else:
         print('Failed to retrieve verification link')
         return False
-
 
 
 def pop_verify_email_url(email_address, refresh_token, client_id, session, g_creationSessionID, useragent):
