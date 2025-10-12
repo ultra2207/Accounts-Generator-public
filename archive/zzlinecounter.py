@@ -1,7 +1,7 @@
 import os
 import glob
 
-def count_lines_in_python_files(directory="."):
+def count_lines_in_python_files(directory=r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator"):
     total_lines = 0
     # Use glob to get all .py files in the specified directory
     python_files = glob.glob(os.path.join(directory, "*.py"))
@@ -15,5 +15,5 @@ def count_lines_in_python_files(directory="."):
     
     print(f"Total number of lines in Python files: {total_lines}")
 
-# Run the function in the current directory
+# Run the function with the specified directory
 count_lines_in_python_files()
