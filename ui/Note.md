@@ -1,0 +1,3 @@
+1. It shows total iclouds needed and iclouds left in current iteration and rounds remaining. Here each round is generation of up to 700 hidemyemail ids followed by steam account generation for all these hidemyemail ids (including sda setup) and then deletion of all 700 hidemyemail ids. Then a new cycle can begin. Here total generation can be set manually if u want to make more or less than whats set by the steam gen.
+
+2. Made with streamlit.
