@@ -15,7 +15,8 @@ def create_icloud_tables():
             app_password TEXT NOT NULL,
             password TEXT,
             signup_mail TEXT,
-            num_hidemyemail_mails INTEGER DEFAULT 0 CHECK (num_hidemyemail_mails >= 0 AND num_hidemyemail_mails <= 740)
+            num_hidemyemail_mails INTEGER DEFAULT 0 CHECK (num_hidemyemail_mails >= 0 AND num_hidemyemail_mails <= 740),
+            cookie TEXT
         );
     ''')
 
@@ -30,9 +31,71 @@ def create_icloud_tables():
         );
     ''')
 
+    # Create trigger to update num_hidemyemail_mails when a new email is added
+    # This counts all active and inactive hidemyemail IDs with that foreign key
+    conn.execute('''
+        CREATE TRIGGER IF NOT EXISTS update_hidemyemail_count_on_insert
+        AFTER INSERT ON hidemyemail_mails
+        FOR EACH ROW
+        BEGIN
+            UPDATE icloud_mails
+            SET num_hidemyemail_mails = (
+                SELECT COUNT(*) FROM hidemyemail_mails 
+                WHERE icloud_mail = NEW.icloud_mail
+                AND state IN ('active', 'inactive')
+            )
+            WHERE mail_id = NEW.icloud_mail;
+        END;
+    ''')
+
+    # Create trigger to update num_hidemyemail_mails when an email is deleted
+    # This counts all active and inactive hidemyemail IDs with that foreign key
+    conn.execute('''
+        CREATE TRIGGER IF NOT EXISTS update_hidemyemail_count_on_delete
+        AFTER DELETE ON hidemyemail_mails
+        FOR EACH ROW
+        BEGIN
+            UPDATE icloud_mails
+            SET num_hidemyemail_mails = (
+                SELECT COUNT(*) FROM hidemyemail_mails 
+                WHERE icloud_mail = OLD.icloud_mail
+                AND state IN ('active', 'inactive')
+            )
+            WHERE mail_id = OLD.icloud_mail;
+        END;
+    ''')
+
+    # Create trigger to update num_hidemyemail_mails when state changes to 'deleted'
+    # This ensures that when emails are marked as deleted, they're excluded from the count
+    conn.execute('''
+        CREATE TRIGGER IF NOT EXISTS update_hidemyemail_count_on_state_change
+        AFTER UPDATE OF state ON hidemyemail_mails
+        FOR EACH ROW
+        BEGIN
+            UPDATE icloud_mails
+            SET num_hidemyemail_mails = (
+                SELECT COUNT(*) FROM hidemyemail_mails 
+                WHERE icloud_mail = NEW.icloud_mail
+                AND state IN ('active', 'inactive')
+            )
+            WHERE mail_id = NEW.icloud_mail;
+        END;
+    ''')
+
+    # Create trigger to prevent insertion if limit is reached
+    conn.execute('''
+        CREATE TRIGGER IF NOT EXISTS check_hidemyemail_limit
+        BEFORE INSERT ON hidemyemail_mails
+        FOR EACH ROW
+        BEGIN
+            SELECT RAISE(ABORT, 'HideMyEmail limit reached for this iCloud account (max 740)')
+            WHERE (SELECT num_hidemyemail_mails FROM icloud_mails WHERE mail_id = NEW.icloud_mail) >= 740;
+        END;
+    ''')
+
     conn.commit()
     conn.close()
-    print("Tables created successfully.")
+    print("Tables and triggers created successfully.")
 
 def update_icloud_mails():
     """Read icloud_mails.csv and insert/update the icloud_mails table."""
