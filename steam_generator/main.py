@@ -81,7 +81,7 @@ def create_account_thread(use_proxy=True, retries=3):
             response_json = response.json()
             print(f'Refresh Captcha Response: {response_json}')
             gid = response_json['gid']
-            HcaptchaResponse = solve_Hcaptcha_manual(proxy_url)
+            HcaptchaResponse = solve_Hcaptcha_nocaptcha(proxy_url)
             print(f'HcaptchaResponse: {HcaptchaResponse[:20]}')
             if not HcaptchaResponse:
                 raise Exception("Failed to solve hCaptcha - returned None")
@@ -558,7 +558,7 @@ def create_steam_account(accountname, pass_word, lt, g_creationSessionID, g_embe
             if response.ok:
                 result = response.json()
                 # Extract steam_id from the response if available, or generate placeholder
-                steam_id = result.get('steamid', f'pending_{int(time.time())}')
+                steam_id = result.get('steamid', f'pending_{random.randint(10**15, 10**16 - 1)}')
                 
                 # Insert the Steam account into database
                 db_insert_success = insert_steam_account(
@@ -592,23 +592,26 @@ def create_steam_account(accountname, pass_word, lt, g_creationSessionID, g_embe
 
 
 def main():
-
-    # Retrieve executor number and API key
+    """Main entry point for the Steam account generator."""
+    # Retrieve executor number
     executor_num = 1
     
-    executor = ThreadPoolExecutor(max_workers=executor_num)
-
     def task():
         create_account_thread()
 
-    futures = [executor.submit(task) for _ in range(executor_num)]
+    # Use context manager for proper cleanup
+    with ThreadPoolExecutor(max_workers=executor_num) as executor:
+        futures = [executor.submit(task) for _ in range(executor_num)]
+        
+        with tqdm(total=executor_num) as pbar:
+            for future in as_completed(futures):
+                try:
+                    future.result()  # This will raise exceptions if any task failed
+                except Exception as e:
+                    print(f"Task failed with error: {e}")
+                finally:
+                    pbar.update(1)
     
-    with tqdm(total=executor_num) as pbar:
-        for future in as_completed(futures):
-            future.result()  # This will raise exceptions if any task failed
-            pbar.update(1)
-
-    executor.shutdown()
     print("All tasks completed.")
 
 if __name__ == "__main__":
