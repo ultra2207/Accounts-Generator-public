@@ -26,6 +26,7 @@ def create_icloud_tables():
             hidemyemail_mail_id TEXT PRIMARY KEY,
             icloud_mail TEXT NOT NULL,
             steam_linked INTEGER DEFAULT 0 CHECK (steam_linked IN (0, 1)),
+            verified INTEGER DEFAULT 0 CHECK (verified IN (0, 1)),
             state TEXT DEFAULT 'active' CHECK (state IN ('active', 'inactive', 'deleted')),
             FOREIGN KEY (icloud_mail) REFERENCES icloud_mails (mail_id)
         );
@@ -125,9 +126,184 @@ def update_icloud_mails():
     print("iCloud mails updated successfully.")
 
 
+def create_steam_account_database():
+    """Create the steam_accounts table to store Steam account information."""
+    conn = sqlite3.connect(DB_FILE)
+    conn.execute('PRAGMA foreign_keys = ON;')
+    
+    # Create steam_accounts table
+    conn.execute('''
+        CREATE TABLE IF NOT EXISTS steam_accounts (
+            steam_id TEXT PRIMARY KEY,
+            username TEXT NOT NULL,
+            password TEXT NOT NULL,
+            email TEXT NOT NULL,
+            creation_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            verified INTEGER DEFAULT 0 CHECK (verified IN (0, 1)),
+            guard_enabled INTEGER DEFAULT 0 CHECK (guard_enabled IN (0, 1)),
+            shared_secret TEXT,
+            identity_secret TEXT,
+            revocation_code TEXT,
+            FOREIGN KEY (email) REFERENCES hidemyemail_mails (hidemyemail_mail_id)
+        );
+    ''')
+    
+    conn.commit()
+    conn.close()
+    print("Steam accounts table created successfully.")
 
 
+def insert_steam_account(steam_id, username, password, email, verified=0, 
+                         guard_enabled=0, shared_secret=None, 
+                         identity_secret=None, revocation_code=None):
+    """
+    Insert a new Steam account into the database.
+    
+    Args:
+        steam_id: Steam account ID
+        username: Steam username
+        password: Account password
+        email: HideMyEmail address linked to the account
+        verified: Whether the email is verified (0 or 1)
+        guard_enabled: Whether Steam Guard is enabled (0 or 1)
+        shared_secret: Steam Guard shared secret
+        identity_secret: Steam Guard identity secret
+        revocation_code: Steam Guard revocation code
+    
+    Returns:
+        True if successful, False otherwise
+    """
+    conn = sqlite3.connect(DB_FILE)
+    conn.execute('PRAGMA foreign_keys = ON;')
+    
+    try:
+        conn.execute('''
+            INSERT INTO steam_accounts 
+            (steam_id, username, password, email, verified, guard_enabled, 
+             shared_secret, identity_secret, revocation_code)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ''', (steam_id, username, password, email, verified, guard_enabled,
+              shared_secret, identity_secret, revocation_code))
+        
+        conn.commit()
+        conn.close()
+        return True
+    except sqlite3.IntegrityError as e:
+        print(f"Error inserting steam account: {e}")
+        conn.close()
+        return False
+
+
+def get_oldest_unused_email():
+    """
+    Get the oldest unused HideMyEmail address that is not linked to Steam.
+    
+    Returns:
+        Dictionary with email_id and icloud_mail, or None if no email is available
+    """
+    conn = sqlite3.connect(DB_FILE)
+    conn.execute('PRAGMA foreign_keys = ON;')
+    cursor = conn.cursor()
+    
+    query = '''
+        SELECT hidemyemail_mail_id, icloud_mail
+        FROM hidemyemail_mails
+        WHERE steam_linked = 0 
+          AND state = 'active'
+        ORDER BY rowid ASC
+        LIMIT 1
+    '''
+    
+    cursor.execute(query)
+    result = cursor.fetchone()
+    
+    cursor.close()
+    conn.close()
+    
+    if result:
+        hidemyemail_mail_id, icloud_mail = result
+        return {
+            "email_id": hidemyemail_mail_id,
+            "icloud_mail": icloud_mail
+        }
+    else:
+        return None
+
+
+def update_email_used_status(email_id, used=True):
+    """
+    Update the steam_linked status of a HideMyEmail address.
+    
+    Args:
+        email_id: The HideMyEmail address to update
+        used: Whether the email is now linked to Steam (default True)
+    
+    Returns:
+        True if successful, False otherwise
+    """
+    conn = sqlite3.connect(DB_FILE)
+    conn.execute('PRAGMA foreign_keys = ON;')
+    
+    try:
+        steam_linked_value = 1 if used else 0
+        conn.execute('''
+            UPDATE hidemyemail_mails
+            SET steam_linked = ?
+            WHERE hidemyemail_mail_id = ?
+        ''', (steam_linked_value, email_id))
+        
+        conn.commit()
+        rows_affected = conn.total_changes
+        conn.close()
+        
+        if rows_affected > 0:
+            return True
+        else:
+            print(f"No email found with id: {email_id}")
+            return False
+    except sqlite3.Error as e:
+        print(f"Error updating email used status: {e}")
+        conn.close()
+        return False
+
+
+def update_email_verification_status(email_id, verified=True):
+    """
+    Update the verification status of a HideMyEmail address.
+    
+    Args:
+        email_id: The HideMyEmail address to update
+        verified: Whether the email is now verified (default True)
+    
+    Returns:
+        True if successful, False otherwise
+    """
+    conn = sqlite3.connect(DB_FILE)
+    conn.execute('PRAGMA foreign_keys = ON;')
+    
+    try:
+        verified_value = 1 if verified else 0
+        conn.execute('''
+            UPDATE hidemyemail_mails
+            SET verified = ?
+            WHERE hidemyemail_mail_id = ?
+        ''', (verified_value, email_id))
+        
+        conn.commit()
+        rows_affected = conn.total_changes
+        conn.close()
+        
+        if rows_affected > 0:
+            return True
+        else:
+            print(f"No email found with id: {email_id}")
+            return False
+    except sqlite3.Error as e:
+        print(f"Error updating email verification status: {e}")
+        conn.close()
+        return False
 
 
 if __name__ == "__main__":
     create_icloud_tables()
+    create_steam_account_database()

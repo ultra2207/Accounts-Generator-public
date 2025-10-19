@@ -58,7 +58,7 @@ def imap_verify_email_url(email, password, session, g_creationSessionID, userage
                 if status == "OK":
                     junk_name = folder_name
                     break
-            except imaplib.IMAP4.error as e:
+            except imaplib.IMAP4.error:
                 continue
         if junk_name != '':
             mail.select(junk_name)  # Junk folder names may vary, like "Trash" or "Junk Email"
