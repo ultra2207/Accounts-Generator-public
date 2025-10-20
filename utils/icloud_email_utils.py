@@ -82,6 +82,10 @@ def icloud_verify_email_url(icloud_mail, hidemyemail_address, session, g_creatio
         mail.login(email_account, app_password)
         print("Successfully logged into iCloud IMAP")
         
+        # Wait 8 seconds before first fetch
+        print("Waiting 8 seconds before first fetch...")
+        time.sleep(8)
+
         while attempts < max_attempts:
             # Select INBOX
             mail.select("INBOX")

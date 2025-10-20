@@ -1,4 +1,10 @@
 import sqlite3
+import sys
+sys.path.insert(0, r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator")
+
+from utils.logger import get_custom_logger
+
+logger = get_custom_logger()
 
 DB_FILE = r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\database\database.db"
 
@@ -96,7 +102,7 @@ def create_icloud_tables():
 
     conn.commit()
     conn.close()
-    print("Tables and triggers created successfully.")
+    logger.info("Tables and triggers created successfully.")
 
 def update_icloud_mails():
     """Read icloud_mails.csv and insert/update the icloud_mails table."""
@@ -112,7 +118,7 @@ def update_icloud_mails():
                 continue
             parts = line.split(',')
             if len(parts) != 2:
-                print(f"Skipping invalid line: {line}")
+                logger.warning(f"Skipping invalid line: {line}")
                 continue
             mail_id, app_password = parts
             # Insert or ignore if exists
@@ -123,7 +129,7 @@ def update_icloud_mails():
     
     conn.commit()
     conn.close()
-    print("iCloud mails updated successfully.")
+    logger.info("iCloud mails updated successfully.")
 
 
 def create_steam_account_database():
@@ -150,7 +156,7 @@ def create_steam_account_database():
     
     conn.commit()
     conn.close()
-    print("Steam accounts table created successfully.")
+    logger.info("Steam accounts table created successfully.")
 
 
 def insert_steam_account(steam_id, username, password, email, verified=0, 
@@ -189,7 +195,7 @@ def insert_steam_account(steam_id, username, password, email, verified=0,
         conn.close()
         return True
     except sqlite3.IntegrityError as e:
-        print(f"Error inserting steam account: {e}")
+        logger.error(f"Error inserting steam account: {e}")
         conn.close()
         return False
 
@@ -259,10 +265,10 @@ def update_email_used_status(email_id, used=True):
         if rows_affected > 0:
             return True
         else:
-            print(f"No email found with id: {email_id}")
+            logger.warning(f"No email found with id: {email_id}")
             return False
     except sqlite3.Error as e:
-        print(f"Error updating email used status: {e}")
+        logger.error(f"Error updating email used status: {e}")
         conn.close()
         return False
 
@@ -296,12 +302,70 @@ def update_email_verification_status(email_id, verified=True):
         if rows_affected > 0:
             return True
         else:
-            print(f"No email found with id: {email_id}")
+            logger.warning(f"No email found with id: {email_id}")
             return False
     except sqlite3.Error as e:
-        print(f"Error updating email verification status: {e}")
+        logger.error(f"Error updating email verification status: {e}")
         conn.close()
         return False
+
+
+def add_anonymous_id_column():
+    """Add anonymousId column to hidemyemail_mails table if it doesn't exist."""
+    conn = sqlite3.connect(DB_FILE)
+    conn.execute('PRAGMA foreign_keys = ON;')
+    cursor = conn.cursor()
+    
+    try:
+        # Check if the column already exists
+        cursor.execute("PRAGMA table_info(hidemyemail_mails)")
+        columns = [column[1] for column in cursor.fetchall()]
+        
+        if 'anonymousId' not in columns:
+            # Add the column
+            conn.execute('''
+                ALTER TABLE hidemyemail_mails
+                ADD COLUMN anonymousId TEXT
+            ''')
+            conn.commit()
+            logger.info("Successfully added anonymousId column to hidemyemail_mails table.")
+        else:
+            logger.info("anonymousId column already exists.")
+    
+    except sqlite3.Error as e:
+        logger.error(f"Error adding anonymousId column: {e}")
+    finally:
+        conn.close()
+
+
+def get_active_icloud_accounts_with_emails():
+    """
+    Get list of active iCloud accounts that have available HideMyEmail addresses.
+    
+    Returns:
+        List of iCloud mail IDs
+    """
+    try:
+        conn = sqlite3.connect(DB_FILE)
+        conn.execute('PRAGMA foreign_keys = ON;')
+        cursor = conn.cursor()
+        
+        query = '''
+            SELECT DISTINCT im.mail_id
+            FROM icloud_mails im
+            WHERE im.num_hidemyemail_mails > 0
+        '''
+        
+        cursor.execute(query)
+        results = cursor.fetchall()
+        
+        cursor.close()
+        conn.close()
+        
+        return [row[0] for row in results] if results else []
+    except sqlite3.Error as e:
+        logger.error(f"Error getting active iCloud accounts: {e}")
+        return []
 
 
 if __name__ == "__main__":

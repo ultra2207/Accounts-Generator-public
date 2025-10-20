@@ -1,27 +1,49 @@
 import random
 import string
 import requests
+import sys
+sys.path.insert(0, r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator")
+
 from faker import Faker
+from utils.logger import get_custom_logger
+
+logger = get_custom_logger()
 
 
-def get_new_session_and_proxy(session_time=20):
-    # Define the base format for the proxy URL
-    proxy_ip_base = (
-        "http://ultra2207_pool-custom_type-high_session-{session_id}_sesstime-{session_time}:Riya1588789@proxy.suborbit.al:1337"
-    )
-
-    # Generate a random session ID (16-character hex string)
-    session_id = ''.join(random.choices(string.hexdigits[:16], k=16))
-
-    # Format the proxy URL with the new session ID and session time
-    proxy_url = proxy_ip_base.format(session_id=session_id, session_time=session_time)
-    
-    proxies = {
-        "http": proxy_url,
-        "https": proxy_url
-    }
-
+def get_new_session_and_proxy(session_time=20, use_oxylab=False):
     session = requests.Session()
+    
+    if use_oxylab:
+        # Use Oxylabs proxy - use http for both protocols
+        USERNAME, PASSWORD = 'sivasai_ZbBj3', 'Riya_1588789'
+        proxy_url = f'http://{USERNAME}:{PASSWORD}@unblock.oxylabs.io:60000'
+        proxies = {
+            'http': proxy_url,
+            'https': proxy_url,
+        }
+        # Oxylabs requires SSL verification disabled
+        session.verify = False
+        # Add custom headers for Oxylabs
+        session.headers.update({
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+        })
+    else:
+        # Use Suborbit proxy (original)
+        proxy_ip_base = (
+            "http://ultra2207_pool-custom_type-high_session-{session_id}_sesstime-{session_time}:Riya1588789@proxy.suborbit.al:1337"
+        )
+
+        # Generate a random session ID (16-character hex string)
+        session_id = ''.join(random.choices(string.hexdigits[:16], k=16))
+
+        # Format the proxy URL with the new session ID and session time
+        proxy_url = proxy_ip_base.format(session_id=session_id, session_time=session_time)
+        
+        proxies = {
+            "http": proxy_url,
+            "https": proxy_url
+        }
+
     session.proxies = proxies
 
     return session, proxy_url
@@ -120,10 +142,10 @@ def check_account_name_availability(account_name, creation_session_id, ap_header
             result = response.json()
             return result
         else:
-            print("HTTP request failed:", response.status_code)
+            logger.warning("HTTP request failed:", response.status_code)
             return None
     except Exception as e:
-        print("An error occurred:", e)
+        logger.error("An error occurred:", e)
         return None
 
 def check_password_availability(account_name, password, ap_headers, session):
@@ -141,8 +163,8 @@ def check_password_availability(account_name, password, ap_headers, session):
             result = response.json()
             return result
         else:
-            print("HTTP request failed:", response.status_code)
+            logger.warning("HTTP request failed:", response.status_code)
             return None
     except Exception as e:
-        print("An error occurred:", e)
+        logger.error("An error occurred:", e)
         return None
