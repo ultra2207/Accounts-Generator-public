@@ -1,5 +1,11 @@
 import os
 import glob
+import sys
+sys.path.insert(0, r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator")
+
+from utils.logger import get_custom_logger
+
+logger = get_custom_logger()
 
 def count_lines_in_python_files(directory=r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator"):
     total_lines = 0
@@ -13,7 +19,7 @@ def count_lines_in_python_files(directory=r"C:\Users\Sivasai\Documents\GitHub\Ac
             lines = file.readlines()
             total_lines += len(lines)
     
-    print(f"Total number of lines in Python files: {total_lines}")
+    logger.info(f"Total number of lines in Python files: {total_lines}")
 
 # Run the function with the specified directory
 count_lines_in_python_files()

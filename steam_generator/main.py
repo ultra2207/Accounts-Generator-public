@@ -105,29 +105,55 @@ def solve_Hcaptcha_with_retry():
         The hCaptcha response string, or None if failed after retries
     """
     while True:
-        try:
-            cracker = HcaptchaCracker(
-                show_ad=False,
-                debug=True,
-                user_token="e39753d8-331c-47c3-8ab9-baa984da2aac",
-                sitekey="e18a349a-46c2-46a0-87a8-74be79345c92",
-                referer="https://store.steampowered.com/join/",
-            )
-            
-            response = cracker.crack()
-            
-            if response is None:
-                raise Exception("Captcha solver returned None - possible API error or rate limit")
-            
-            if "generated_pass_UUID" not in response:
-                raise Exception(f"No generated_pass_UUID in response: {response}")
-            
-            return response["generated_pass_UUID"]
+        cracker = HcaptchaCracker(
+            show_ad=False,
+            debug=True,
+            user_token="e39753d8-331c-47c3-8ab9-baa984da2aac",
+            sitekey="e18a349a-46c2-46a0-87a8-74be79345c92",
+            referer="https://store.steampowered.com/join/",
+        )
         
-        except Exception as e:
-            logger.error(f"ERROR: hCaptcha solver service is currently down: {str(e)}")
-            logger.info(f"INFO: Waiting {SOLVER_DOWN_RETRY_INTERVAL} seconds before retrying...")
-            time.sleep(SOLVER_DOWN_RETRY_INTERVAL)
+        response = cracker.crack()
+        
+        if response is None:
+            logger.error("ERROR: hCaptcha solver returned None - possible API error or rate limit")
+            logger.info("INFO: Waiting 120 seconds before retrying...")
+            time.sleep(120)
+            continue
+        
+        # Check if response is a dictionary with error information
+        if isinstance(response, dict):
+            if "en_msg" in response:
+                en_msg = response.get("en_msg", "")
+                
+                # If request error, wait 5 seconds
+                if en_msg == "request error":
+                    logger.error(f"ERROR: hCaptcha solver request error: {response}")
+                    logger.info("INFO: Waiting 5 seconds before retrying...")
+                    time.sleep(5)
+                    continue
+                
+                # If low score issue, wait 300 seconds
+                elif "low score" in en_msg.lower() or "score" in en_msg.lower():
+                    logger.error(f"ERROR: hCaptcha solver low score issue: {response}")
+                    logger.info("INFO: Waiting 300 seconds before retrying...")
+                    time.sleep(300)
+                    continue
+                
+                # For any other error, wait 120 seconds
+                else:
+                    logger.error(f"ERROR: hCaptcha solver error: {response}")
+                    logger.info("INFO: Waiting 120 seconds before retrying...")
+                    time.sleep(120)
+                    continue
+        
+        if "generated_pass_UUID" not in response:
+            logger.error(f"ERROR: No generated_pass_UUID in response: {response}")
+            logger.info("INFO: Waiting 120 seconds before retrying...")
+            time.sleep(120)
+            continue
+        
+        return response["generated_pass_UUID"]
 
 
 def create_account_thread(icloud_mail, use_proxy=True, retries=MAX_RETRIES):
@@ -248,29 +274,7 @@ def create_account_thread(icloud_mail, use_proxy=True, retries=MAX_RETRIES):
             time.sleep(2)  # Brief delay before fetching a new email
 
 
-def solve_Hcaptcha_nocaptcha():
-    cracker = HcaptchaCracker(
-        show_ad=False,
-        debug=True,
-        user_token="e39753d8-331c-47c3-8ab9-baa984da2aac",
-        sitekey="e18a349a-46c2-46a0-87a8-74be79345c92",
-        referer="https://store.steampowered.com/join/",
-    )
-    
-    try:
-        response = cracker.crack()
-        
-        if response is None:
-            raise Exception("Captcha solver returned None - possible API error or rate limit")
-        
-        if "generated_pass_UUID" not in response:
-            raise Exception(f"No generated_pass_UUID in response: {response}")
-        
-        return response["generated_pass_UUID"]
-    except Exception as e:
-        logger.error(f"Error solving hCaptcha: {str(e)}")
-        return None
-    
+
 
 def ajax_check_email_verified(g_creationSessionID, cookie_str, session, useragent, email_address, icloud_mail):
     """Check if email is verified and create Steam account once verified."""
@@ -370,7 +374,7 @@ def create_steam_account(accountname, pass_word, lt, g_creationSessionID, g_embe
                     username=accountname,
                     password=pass_word,
                     email=email_address,
-                    verified=0,  # Email verification will update this later
+                    verified=1,  # Email verification will update this later
                     guard_enabled=0  # Steam Guard not enabled yet
                 )
                 

@@ -2,8 +2,13 @@ import imaplib
 import email
 import re
 import time
+import sys
+sys.path.insert(0, r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator")
 from urllib.parse import urlparse, parse_qs
 from bs4 import BeautifulSoup
+from utils.logger import get_custom_logger
+
+logger = get_custom_logger()
 
 
 def get_icloud_credentials(icloud_mail):
@@ -60,7 +65,7 @@ def icloud_verify_email_url(icloud_mail, hidemyemail_address, session, g_creatio
     # Get iCloud credentials
     credentials = get_icloud_credentials(icloud_mail)
     if not credentials:
-        print(f"Failed to get credentials for {icloud_mail}")
+        logger.error(f"Failed to get credentials for {icloud_mail}")
         return False
     
     email_account = credentials["email"]
@@ -77,13 +82,13 @@ def icloud_verify_email_url(icloud_mail, hidemyemail_address, session, g_creatio
     
     try:
         # Connect to iCloud IMAP with SSL
-        print(f"Connecting to iCloud IMAP for {email_account}...")
+        logger.info(f"Connecting to iCloud IMAP for {email_account}...")
         mail = imaplib.IMAP4_SSL(IMAP_SERVER, IMAP_PORT)
         mail.login(email_account, app_password)
-        print("Successfully logged into iCloud IMAP")
+        logger.info("Successfully logged into iCloud IMAP")
         
         # Wait 8 seconds before first fetch
-        print("Waiting 8 seconds before first fetch...")
+        logger.info("Waiting 8 seconds before first fetch...")
         time.sleep(8)
 
         while attempts < max_attempts:
@@ -96,7 +101,7 @@ def icloud_verify_email_url(icloud_mail, hidemyemail_address, session, g_creatio
             if status == "OK" and messages[0]:
                 email_ids = messages[0].split()
                 total_emails = len(email_ids)
-                print(f"Total emails in inbox: {total_emails}")
+                logger.info(f"Total emails in inbox: {total_emails}")
                 
                 # Check last 20 emails (most recent first)
                 emails_to_check = min(20, total_emails)
@@ -118,10 +123,10 @@ def icloud_verify_email_url(icloud_mail, hidemyemail_address, session, g_creatio
                                     # Check if email is for the correct hidemyemail address
                                     to_header = msg.get("To", "")
                                     if hidemyemail_address.lower() not in to_header.lower():
-                                        print(f"Email #{i+1}: From Steam but not for {hidemyemail_address}")
+                                        logger.trace(f"Email #{i+1}: From Steam but not for {hidemyemail_address}")
                                         continue
                                     
-                                    print(f"Email #{i+1}: From Steam to {hidemyemail_address}, checking for verification URL...")
+                                    logger.trace(f"Email #{i+1}: From Steam to {hidemyemail_address}, checking for verification URL...")
                                     
                                     # Extract email body
                                     body = ""
@@ -141,11 +146,11 @@ def icloud_verify_email_url(icloud_mail, hidemyemail_address, session, g_creatio
                                     
                                     # Debug: Print a snippet of the body to see the URL format
                                     if "newaccountverification" in body:
-                                        print("  DEBUG: Found 'newaccountverification' in email body")
+                                        logger.trace("  Found 'newaccountverification' in email body")
                                         # Find the URL context (200 chars around it)
                                         idx = body.find("newaccountverification")
                                         snippet = body[max(0, idx-100):idx+200]
-                                        print(f"  DEBUG: URL snippet: {snippet[:300]}")
+                                        logger.trace(f"  URL snippet: {snippet[:300]}")
                                     
                                     # Search for Steam verification link
                                     # Pattern to match: https://store.steampowered.com/account/newaccountverification?stoken=...&creationid=...
@@ -155,18 +160,18 @@ def icloud_verify_email_url(icloud_mail, hidemyemail_address, session, g_creatio
                                     
                                     # If not found with strict pattern, try more permissive
                                     if not found_urls:
-                                        print("  DEBUG: Strict pattern failed, trying permissive pattern...")
+                                        logger.trace("  Strict pattern failed, trying permissive pattern...")
                                         # Match the URL base and capture everything until whitespace or HTML tag
                                         url_pattern = r'https://store\.steampowered\.com/account/newaccountverification[?&=a-zA-Z0-9]+'
                                         found_urls = re.findall(url_pattern, body)
-                                        print(f"  DEBUG: Permissive pattern found {len(found_urls)} URLs")
+                                        logger.trace(f"  Permissive pattern found {len(found_urls)} URLs")
                                     
                                     for url in found_urls:
                                         # Clean up URL - handle quoted-printable encoding
                                         cleaned_url = url.replace("=3D", "=").replace("=\r\n", "").replace("=\n", "").replace("\r\n", "").replace("\n", "")
                                         cleaned_url = cleaned_url.rstrip('.')
                                         
-                                        print(f"  Found verification URL: {cleaned_url[:80]}...")
+                                        logger.info(f"  Found verification URL: {cleaned_url[:80]}...")
                                         
                                         # Check if this URL has the matching creationSessionID
                                         try:
@@ -175,29 +180,29 @@ def icloud_verify_email_url(icloud_mail, hidemyemail_address, session, g_creatio
                                             creationid = params.get('creationid')
                                             
                                             if creationid and creationid[0] == g_creationSessionID:
-                                                print(f"✓ Found matching verification URL for session {g_creationSessionID}")
+                                                logger.info(f"✓ Found matching verification URL for session {g_creationSessionID}")
                                                 href = cleaned_url
                                                 break
                                             else:
                                                 session_id = creationid[0] if creationid else 'None'
-                                                print(f"  URL session ID ({session_id}) doesn't match ({g_creationSessionID})")
+                                                logger.trace(f"  URL session ID ({session_id}) doesn't match ({g_creationSessionID})")
                                         except Exception as e:
-                                            print(f"  Error parsing URL: {e}")
+                                            logger.trace(f"  Error parsing URL: {e}")
                                     
                                     if href:
                                         break
                     
                     except Exception as e:
-                        print(f"Error processing email #{i+1}: {e}")
+                        logger.trace(f"Error processing email #{i+1}: {e}")
                         continue
                     
                     if href:
                         break
             else:
-                print("No emails found in inbox")
+                logger.trace("No emails found in inbox")
             
             if href == "":
-                print(f"No matching email found (attempt {attempts + 1}/{max_attempts}), retrying in 5 seconds...")
+                logger.info(f"No matching email found (attempt {attempts + 1}/{max_attempts}), retrying in 5 seconds...")
                 attempts += 1
                 time.sleep(5)
             else:
@@ -205,14 +210,14 @@ def icloud_verify_email_url(icloud_mail, hidemyemail_address, session, g_creatio
         
         # Close IMAP connection
         mail.logout()
-        print("Logged out from iCloud IMAP")
+        logger.info("Logged out from iCloud IMAP")
         
     except Exception as e:
-        print(f"Error connecting to iCloud IMAP: {e}")
+        logger.error(f"Error connecting to iCloud IMAP: {e}")
         return False
     
     if attempts == max_attempts:
-        print("❌ Max attempts reached, unable to retrieve verification email")
+        logger.error("❌ Max attempts reached, unable to retrieve verification email")
         return False
     
     # Visit the verification URL
@@ -221,7 +226,7 @@ def icloud_verify_email_url(icloud_mail, hidemyemail_address, session, g_creatio
             from utils.utils import get_headers_ap
             headers = get_headers_ap(useragent, "")
             
-            print("Visiting verification URL...")
+            logger.info("Visiting verification URL...")
             res = session.get(href, headers=headers)
             
             soup = BeautifulSoup(res.content, "html.parser")
@@ -230,15 +235,15 @@ def icloud_verify_email_url(icloud_mail, hidemyemail_address, session, g_creatio
             target_tag = soup.find("div", class_="newaccount_email_verified_text error")
             
             if target_tag:
-                print('❌ Email verification failed - error message found')
+                logger.error('❌ Email verification failed - error message found')
                 return False
             else:
-                print("✓ Email verification complete!")
+                logger.success("✓ Email verification complete!")
                 return True
         
         except Exception as e:
-            print(f"Error visiting verification URL: {e}")
+            logger.error(f"Error visiting verification URL: {e}")
             return False
     else:
-        print('❌ Failed to retrieve verification link')
+        logger.error('❌ Failed to retrieve verification link')
         return False

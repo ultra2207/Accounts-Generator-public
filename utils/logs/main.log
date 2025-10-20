@@ -34,3 +34,206 @@
 2025-10-21 00:28:29.818 | INFO | Task completed successfully | module=main.py function=main line=438
 2025-10-21 00:28:31.821 | INFO | Submitting task for iCloud account: sivasai2207@icloud.com | module=main.py function=main line=427
 2025-10-21 00:28:31.824 | INFO | EMAIL ASSIGNED: radium.minis.5y@icloud.com from iCloud account: sivasai2207@icloud.com | module=main.py function=create_account_thread line=146
+2025-10-21 02:01:45.201 | INFO | ============================================================ | module=main.py function=main line=404
+2025-10-21 02:01:45.202 | INFO | Steam Account Generator Started | module=main.py function=main line=405
+2025-10-21 02:01:45.203 | INFO | ============================================================ | module=main.py function=main line=406
+2025-10-21 02:01:45.207 | INFO | Submitting task for iCloud account: sivasai2207@icloud.com | module=main.py function=main line=429
+2025-10-21 02:01:45.210 | INFO | EMAIL ASSIGNED: radium.minis.5y@icloud.com from iCloud account: sivasai2207@icloud.com | module=main.py function=create_account_thread line=147
+2025-10-21 02:02:18.903 | DEBUG | Cookies: steamCountry=IN%7C47a97951f5ec5bc73951a1bf907d61f4; browserid=285540532644357259; sessionid=159cc425b0916deac417ee01 | module=main.py function=create_account_thread line=185
+2025-10-21 02:02:19.788 | INFO | Refresh Captcha Response: {'gid': '2939660859012962', 'type': 3, 'sitekey': 'e18a349a-46c2-46a0-87a8-74be79345c92', 's': None} | module=main.py function=create_account_thread line=195
+2025-10-21 02:02:32.872 | INFO | HcaptchaResponse: P1_eyJ0eXAiOiJKV1QiL | module=main.py function=create_account_thread line=198
+2025-10-21 02:02:34.028 | INFO | Session ID: 1200111224138901099 | module=main.py function=create_account_thread line=224
+2025-10-21 02:02:34.776 | INFO | Waiting for email verification... | module=main.py function=ajax_check_email_verified line=327
+2025-10-21 02:02:47.154 | INFO | Email verified successfully via iCloud | module=main.py function=ajax_check_email_verified line=330
+2025-10-21 02:02:50.827 | INFO | Account name unavailable | module=main.py function=ajax_check_email_verified line=307
+2025-10-21 02:02:50.827 | INFO | Suggested account names: ['jennifer9791', 'jennifer9792', 'jennifer9794'] | module=main.py function=ajax_check_email_verified line=309
+2025-10-21 02:02:51.627 | INFO | Password available | module=main.py function=ajax_check_email_verified line=320
+2025-10-21 02:02:52.720 | INFO | Account created successfully: jennifer9791 | module=main.py function=create_steam_account line=378
+2025-10-21 02:02:52.721 | INFO | Steam account inserted into database. | module=main.py function=create_steam_account line=379
+2025-10-21 02:02:52.721 | DEBUG | {"success":1,"sessionid":"1200111224138901099","details":""} | module=main.py function=create_account_thread line=238
+2025-10-21 02:02:52.722 | INFO | Account creation completed for email: radium.minis.5y@icloud.com | module=main.py function=create_account_thread line=240
+2025-10-21 02:02:52.724 | INFO | EMAIL ASSIGNED: 69porcine-utopia@icloud.com from iCloud account: sivasai2207@icloud.com | module=main.py function=create_account_thread line=147
+2025-10-21 02:03:31.640 | DEBUG | Cookies: steamCountry=BR%7C44d7651e42dd6e7e23f01bafa565f097; browserid=603044306593137814; sessionid=0d88b5f3ed7b80d1bbbd0ee9 | module=main.py function=create_account_thread line=185
+2025-10-21 02:03:32.439 | INFO | Refresh Captcha Response: {'gid': '14198660250772800', 'type': 3, 'sitekey': 'e18a349a-46c2-46a0-87a8-74be79345c92', 's': None} | module=main.py function=create_account_thread line=195
+2025-10-21 02:03:41.742 | INFO | HcaptchaResponse: P1_eyJ0eXAiOiJKV1QiL | module=main.py function=create_account_thread line=198
+2025-10-21 02:03:42.986 | INFO | Session ID: 8286676859752018094 | module=main.py function=create_account_thread line=224
+2025-10-21 02:03:43.786 | INFO | Waiting for email verification... | module=main.py function=ajax_check_email_verified line=327
+2025-10-21 02:03:56.242 | INFO | Email verified successfully via iCloud | module=main.py function=ajax_check_email_verified line=330
+2025-10-21 02:03:59.851 | INFO | Account name available: cowancourt | module=main.py function=ajax_check_email_verified line=305
+2025-10-21 02:04:00.585 | INFO | Password available | module=main.py function=ajax_check_email_verified line=320
+2025-10-21 02:04:01.555 | INFO | Account created successfully: cowancourt | module=main.py function=create_steam_account line=378
+2025-10-21 02:04:01.556 | INFO | Steam account inserted into database. | module=main.py function=create_steam_account line=379
+2025-10-21 02:04:01.557 | DEBUG | {"success":1,"sessionid":"8286676859752018094","details":""} | module=main.py function=create_account_thread line=238
+2025-10-21 02:04:01.557 | INFO | Account creation completed for email: 69porcine-utopia@icloud.com | module=main.py function=create_account_thread line=240
+2025-10-21 02:04:01.560 | WARNING | WARNING: No available HideMyEmail addresses for sivasai2207@icloud.com. Please ensure the iCloud generator is running and generating new HideMyEmail addresses. Checking again in 10 seconds... | module=main.py function=wait_for_emails_available line=90
+2025-10-21 02:17:41.942 | INFO | EMAIL ASSIGNED: knobby-liquid3b@icloud.com from iCloud account: sivasai2207@icloud.com | module=main.py function=create_account_thread line=147
+2025-10-21 02:17:52.128 | DEBUG | Cookies: steamCountry=TN%7C4f8cb9b7f5ec869652ff54d6d2abac84; browserid=489328416236919544; sessionid=698a684c93e191e97a848339 | module=main.py function=create_account_thread line=185
+2025-10-21 02:17:52.826 | INFO | Refresh Captcha Response: {'gid': '8569160102145904', 'type': 3, 'sitekey': 'e18a349a-46c2-46a0-87a8-74be79345c92', 's': None} | module=main.py function=create_account_thread line=195
+2025-10-21 02:18:14.824 | ERROR | ERROR: hCaptcha solver service is currently down: Captcha solver returned None - possible API error or rate limit | module=main.py function=solve_Hcaptcha_with_retry line=128
+2025-10-21 02:18:14.827 | INFO | INFO: Waiting 300 seconds before retrying... | module=main.py function=solve_Hcaptcha_with_retry line=129
+2025-10-21 02:59:41.386 | INFO | ============================================================ | module=main.py function=main line=404
+2025-10-21 02:59:41.387 | INFO | Steam Account Generator Started | module=main.py function=main line=405
+2025-10-21 02:59:41.388 | INFO | ============================================================ | module=main.py function=main line=406
+2025-10-21 02:59:41.391 | INFO | Submitting task for iCloud account: sivasai2207@icloud.com | module=main.py function=main line=429
+2025-10-21 02:59:41.393 | INFO | EMAIL ASSIGNED: knobby-liquid3b@icloud.com from iCloud account: sivasai2207@icloud.com | module=main.py function=create_account_thread line=147
+2025-10-21 02:59:44.628 | ERROR | Failed to open login page: HTTPSConnectionPool(host='store.steampowered.com', port=443): Max retries exceeded with url: /join/?=&snr=1_60_4__62 (Caused by ProxyError('Unable to connect to proxy', OSError('Tunnel connection failed: 500 Internal Server Error'))) | module=main.py function=create_account_thread line=176
+2025-10-21 02:59:44.629 | INFO | Switching IP and retrying | module=main.py function=create_account_thread line=180
+2025-10-21 02:59:47.340 | ERROR | Failed to open login page: HTTPSConnectionPool(host='store.steampowered.com', port=443): Max retries exceeded with url: /join/?=&snr=1_60_4__62 (Caused by ProxyError('Unable to connect to proxy', OSError('Tunnel connection failed: 500 Internal Server Error'))) | module=main.py function=create_account_thread line=176
+2025-10-21 02:59:47.340 | INFO | Switching IP and retrying | module=main.py function=create_account_thread line=180
+2025-10-21 02:59:48.053 | ERROR | Failed to open login page: HTTPSConnectionPool(host='store.steampowered.com', port=443): Max retries exceeded with url: /join/?=&snr=1_60_4__62 (Caused by ProxyError('Unable to connect to proxy', OSError('Tunnel connection failed: 500 Internal Server Error'))) | module=main.py function=create_account_thread line=176
+2025-10-21 02:59:48.054 | ERROR | Error in main: Get init_id failed. | module=main.py function=create_account_thread line=242
+2025-10-21 02:59:48.055 | WARNING | Failed to create account for email knobby-liquid3b@icloud.com. Fetching new email from iCloud sivasai2207@icloud.com... | module=main.py function=create_account_thread line=247
+2025-10-21 02:59:50.058 | INFO | EMAIL ASSIGNED: knobby-liquid3b@icloud.com from iCloud account: sivasai2207@icloud.com | module=main.py function=create_account_thread line=147
+2025-10-21 02:59:50.926 | ERROR | Failed to open login page: HTTPSConnectionPool(host='store.steampowered.com', port=443): Max retries exceeded with url: /join/?=&snr=1_60_4__62 (Caused by ProxyError('Unable to connect to proxy', OSError('Tunnel connection failed: 500 Internal Server Error'))) | module=main.py function=create_account_thread line=176
+2025-10-21 02:59:50.927 | INFO | Switching IP and retrying | module=main.py function=create_account_thread line=180
+2025-10-21 02:59:53.572 | ERROR | Failed to open login page: HTTPSConnectionPool(host='store.steampowered.com', port=443): Max retries exceeded with url: /join/?=&snr=1_60_4__62 (Caused by ProxyError('Unable to connect to proxy', OSError('Tunnel connection failed: 500 Internal Server Error'))) | module=main.py function=create_account_thread line=176
+2025-10-21 02:59:53.573 | INFO | Switching IP and retrying | module=main.py function=create_account_thread line=180
+2025-10-21 02:59:56.300 | DEBUG | Cookies: steamCountry=MA%7C763c93b44e03a8c15189861ea9325408; browserid=589533507720485989; sessionid=548a25c77b89040d7700954e | module=main.py function=create_account_thread line=185
+2025-10-21 02:59:57.167 | INFO | Refresh Captcha Response: {'gid': '5191460675971359', 'type': 3, 'sitekey': 'e18a349a-46c2-46a0-87a8-74be79345c92', 's': None} | module=main.py function=create_account_thread line=195
+2025-10-21 03:00:06.535 | INFO | HcaptchaResponse: P1_eyJ0eXAiOiJKV1QiL | module=main.py function=create_account_thread line=198
+2025-10-21 03:00:08.301 | INFO | Session ID: 5556400060346446159 | module=main.py function=create_account_thread line=224
+2025-10-21 03:00:09.144 | INFO | Waiting for email verification... | module=main.py function=ajax_check_email_verified line=327
+2025-10-21 03:00:22.140 | INFO | Email verified successfully via iCloud | module=main.py function=ajax_check_email_verified line=330
+2025-10-21 03:00:25.737 | INFO | Account name available: wramirez347 | module=main.py function=ajax_check_email_verified line=305
+2025-10-21 03:00:26.605 | INFO | Password available | module=main.py function=ajax_check_email_verified line=320
+2025-10-21 03:00:28.057 | INFO | Account created successfully: wramirez347 | module=main.py function=create_steam_account line=378
+2025-10-21 03:00:28.057 | INFO | Steam account inserted into database. | module=main.py function=create_steam_account line=379
+2025-10-21 03:00:28.059 | DEBUG | {"success":1,"sessionid":"5556400060346446159","details":""} | module=main.py function=create_account_thread line=238
+2025-10-21 03:00:28.060 | INFO | Account creation completed for email: knobby-liquid3b@icloud.com | module=main.py function=create_account_thread line=240
+2025-10-21 03:00:28.062 | INFO | EMAIL ASSIGNED: chassis-ruddy-2p@icloud.com from iCloud account: sivasai2207@icloud.com | module=main.py function=create_account_thread line=147
+2025-10-21 03:00:30.760 | ERROR | Failed to open login page: HTTPSConnectionPool(host='store.steampowered.com', port=443): Max retries exceeded with url: /join/?=&snr=1_60_4__62 (Caused by ProxyError('Unable to connect to proxy', OSError('Tunnel connection failed: 500 Internal Server Error'))) | module=main.py function=create_account_thread line=176
+2025-10-21 03:00:30.760 | INFO | Switching IP and retrying | module=main.py function=create_account_thread line=180
+2025-10-21 03:00:34.224 | DEBUG | Cookies: steamCountry=BR%7C40e76b19350503f32458519597d8ccc9; browserid=551252910838541014; sessionid=91b679d66e78bbb6f2049103 | module=main.py function=create_account_thread line=185
+2025-10-21 03:00:35.405 | INFO | Refresh Captcha Response: {'gid': '6317360579502495', 'type': 3, 'sitekey': 'e18a349a-46c2-46a0-87a8-74be79345c92', 's': None} | module=main.py function=create_account_thread line=195
+2025-10-21 03:00:43.724 | INFO | HcaptchaResponse: P1_eyJ0eXAiOiJKV1QiL | module=main.py function=create_account_thread line=198
+2025-10-21 03:00:45.517 | INFO | Session ID: 1531276832199720265 | module=main.py function=create_account_thread line=224
+2025-10-21 03:00:46.611 | INFO | Waiting for email verification... | module=main.py function=ajax_check_email_verified line=327
+2025-10-21 03:01:00.568 | INFO | Email verified successfully via iCloud | module=main.py function=ajax_check_email_verified line=330
+2025-10-21 03:01:04.792 | INFO | Account name available: laurendowns2 | module=main.py function=ajax_check_email_verified line=305
+2025-10-21 03:01:05.841 | INFO | Password available | module=main.py function=ajax_check_email_verified line=320
+2025-10-21 03:01:07.079 | INFO | Account created successfully: laurendowns2 | module=main.py function=create_steam_account line=378
+2025-10-21 03:01:07.080 | INFO | Steam account inserted into database. | module=main.py function=create_steam_account line=379
+2025-10-21 03:01:07.081 | DEBUG | {"success":1,"sessionid":"1531276832199720265","details":""} | module=main.py function=create_account_thread line=238
+2025-10-21 03:01:07.082 | INFO | Account creation completed for email: chassis-ruddy-2p@icloud.com | module=main.py function=create_account_thread line=240
+2025-10-21 03:01:07.091 | INFO | EMAIL ASSIGNED: oafish_hatches4s@icloud.com from iCloud account: sivasai2207@icloud.com | module=main.py function=create_account_thread line=147
+2025-10-21 03:01:09.979 | DEBUG | Cookies: steamCountry=MA%7C6d7276ede3d7279775dc3563457cdfb9; browserid=330576529372127556; sessionid=9f556e48dd9db09f3bcdc9ef | module=main.py function=create_account_thread line=185
+2025-10-21 03:22:37.501 | INFO | ============================================================ | module=main.py function=main line=404
+2025-10-21 03:22:37.501 | INFO | Steam Account Generator Started | module=main.py function=main line=405
+2025-10-21 03:22:37.502 | INFO | ============================================================ | module=main.py function=main line=406
+2025-10-21 03:22:37.504 | INFO | Submitting task for iCloud account: sivasai2207@icloud.com | module=main.py function=main line=429
+2025-10-21 03:22:37.506 | INFO | EMAIL ASSIGNED: oafish_hatches4s@icloud.com from iCloud account: sivasai2207@icloud.com | module=main.py function=create_account_thread line=147
+2025-10-21 03:22:41.330 | DEBUG | Cookies: steamCountry=SK%7C682002c630cf88344150a31ba36ef6b5; sessionid=63346b7ca41fc58435c1f6f7 | module=main.py function=create_account_thread line=185
+2025-10-21 03:22:41.947 | INFO | Refresh Captcha Response: {'gid': '7443260489925484', 'type': 3, 'sitekey': 'e18a349a-46c2-46a0-87a8-74be79345c92', 's': None} | module=main.py function=create_account_thread line=195
+2025-10-21 03:23:01.623 | ERROR | ERROR: hCaptcha solver service is currently down: Captcha solver returned None - possible API error or rate limit | module=main.py function=solve_Hcaptcha_with_retry line=128
+2025-10-21 03:23:01.624 | INFO | INFO: Waiting 300 seconds before retrying... | module=main.py function=solve_Hcaptcha_with_retry line=129
+2025-10-21 03:35:19.702 | INFO | ============================================================ | module=main.py function=main line=404
+2025-10-21 03:35:19.703 | INFO | Steam Account Generator Started | module=main.py function=main line=405
+2025-10-21 03:35:19.703 | INFO | ============================================================ | module=main.py function=main line=406
+2025-10-21 03:35:19.707 | INFO | Submitting task for iCloud account: sivasai2207@icloud.com | module=main.py function=main line=429
+2025-10-21 03:35:19.710 | INFO | EMAIL ASSIGNED: oafish_hatches4s@icloud.com from iCloud account: sivasai2207@icloud.com | module=main.py function=create_account_thread line=147
+2025-10-21 03:36:08.556 | DEBUG | Cookies: steamCountry=BR%7C578d15548d21fd544385d4dd6815c633; browserid=295673631805993359; sessionid=e71b2e1ad3cb222e5daba5c9 | module=main.py function=create_account_thread line=185
+2025-10-21 03:36:09.450 | INFO | Refresh Captcha Response: {'gid': '2939660859088778', 'type': 3, 'sitekey': 'e18a349a-46c2-46a0-87a8-74be79345c92', 's': None} | module=main.py function=create_account_thread line=195
+2025-10-21 03:36:18.439 | INFO | HcaptchaResponse: P1_eyJ0eXAiOiJKV1QiL | module=main.py function=create_account_thread line=198
+2025-10-21 03:36:20.330 | INFO | Session ID: 7219242721394140770 | module=main.py function=create_account_thread line=224
+2025-10-21 03:36:21.262 | INFO | Waiting for email verification... | module=main.py function=ajax_check_email_verified line=327
+2025-10-21 03:36:33.748 | INFO | Email verified successfully via iCloud | module=main.py function=ajax_check_email_verified line=330
+2025-10-21 03:36:37.596 | INFO | Account name available: robert033264 | module=main.py function=ajax_check_email_verified line=305
+2025-10-21 03:36:38.395 | INFO | Password available | module=main.py function=ajax_check_email_verified line=320
+2025-10-21 03:36:39.535 | INFO | Account created successfully: robert033264 | module=main.py function=create_steam_account line=378
+2025-10-21 03:36:39.536 | INFO | Steam account inserted into database. | module=main.py function=create_steam_account line=379
+2025-10-21 03:36:39.537 | DEBUG | {"success":1,"sessionid":"7219242721394140770","details":""} | module=main.py function=create_account_thread line=238
+2025-10-21 03:36:39.538 | INFO | Account creation completed for email: oafish_hatches4s@icloud.com | module=main.py function=create_account_thread line=240
+2025-10-21 03:36:39.540 | INFO | EMAIL ASSIGNED: binding_peach.03@icloud.com from iCloud account: sivasai2207@icloud.com | module=main.py function=create_account_thread line=147
+2025-10-21 03:36:43.872 | DEBUG | Cookies: steamCountry=SG%7C29628030a8f7725abd32d4f706227975; browserid=431907521171493970; sessionid=5635016dddbfa70a1c4253e4 | module=main.py function=create_account_thread line=185
+2025-10-21 03:36:44.915 | INFO | Refresh Captcha Response: {'gid': '6317360579524334', 'type': 3, 'sitekey': 'e18a349a-46c2-46a0-87a8-74be79345c92', 's': None} | module=main.py function=create_account_thread line=195
+2025-10-21 03:36:54.088 | INFO | HcaptchaResponse: P1_eyJ0eXAiOiJKV1QiL | module=main.py function=create_account_thread line=198
+2025-10-21 03:36:55.656 | INFO | Session ID: 4608887917193448532 | module=main.py function=create_account_thread line=224
+2025-10-21 03:36:56.666 | INFO | Waiting for email verification... | module=main.py function=ajax_check_email_verified line=327
+2025-10-21 03:37:09.658 | INFO | Email verified successfully via iCloud | module=main.py function=ajax_check_email_verified line=330
+2025-10-21 03:37:13.768 | INFO | Account name available: mejiajonat | module=main.py function=ajax_check_email_verified line=305
+2025-10-21 03:37:14.888 | INFO | Password available | module=main.py function=ajax_check_email_verified line=320
+2025-10-21 03:37:16.314 | INFO | Account created successfully: mejiajonat | module=main.py function=create_steam_account line=378
+2025-10-21 03:37:16.314 | INFO | Steam account inserted into database. | module=main.py function=create_steam_account line=379
+2025-10-21 03:37:16.315 | DEBUG | {"success":1,"sessionid":"4608887917193448532","details":""} | module=main.py function=create_account_thread line=238
+2025-10-21 03:37:16.316 | INFO | Account creation completed for email: binding_peach.03@icloud.com | module=main.py function=create_account_thread line=240
+2025-10-21 03:37:16.319 | INFO | EMAIL ASSIGNED: slip_cuts6n@icloud.com from iCloud account: sivasai2207@icloud.com | module=main.py function=create_account_thread line=147
+2025-10-21 03:37:18.590 | DEBUG | Cookies: steamCountry=PL%7Cc9ee239af755ed954a87a091100e90c2; sessionid=61523498a9425c8ef1847100 | module=main.py function=create_account_thread line=185
+2025-10-21 03:37:19.367 | INFO | Refresh Captcha Response: {'gid': '2939660859089421', 'type': 3, 'sitekey': 'e18a349a-46c2-46a0-87a8-74be79345c92', 's': None} | module=main.py function=create_account_thread line=195
+2025-10-21 03:37:40.191 | ERROR | ERROR: hCaptcha solver service is currently down: Captcha solver returned None - possible API error or rate limit | module=main.py function=solve_Hcaptcha_with_retry line=128
+2025-10-21 03:37:40.193 | INFO | INFO: Waiting 300 seconds before retrying... | module=main.py function=solve_Hcaptcha_with_retry line=129
+2025-10-21 03:38:07.385 | INFO | ============================================================ | module=main.py function=main line=404
+2025-10-21 03:38:07.385 | INFO | Steam Account Generator Started | module=main.py function=main line=405
+2025-10-21 03:38:07.387 | INFO | ============================================================ | module=main.py function=main line=406
+2025-10-21 03:38:07.391 | INFO | Submitting task for iCloud account: sivasai2207@icloud.com | module=main.py function=main line=429
+2025-10-21 03:38:07.395 | INFO | EMAIL ASSIGNED: slip_cuts6n@icloud.com from iCloud account: sivasai2207@icloud.com | module=main.py function=create_account_thread line=147
+2025-10-21 03:38:11.033 | DEBUG | Cookies: steamCountry=IT%7Ce7b964db8488a1e48147ed933b0b7fca; sessionid=049001903d937a6d51575599 | module=main.py function=create_account_thread line=185
+2025-10-21 03:38:11.887 | INFO | Refresh Captcha Response: {'gid': '6317360579525254', 'type': 3, 'sitekey': 'e18a349a-46c2-46a0-87a8-74be79345c92', 's': None} | module=main.py function=create_account_thread line=195
+2025-10-21 03:38:22.248 | INFO | HcaptchaResponse: P1_eyJ0eXAiOiJKV1QiL | module=main.py function=create_account_thread line=198
+2025-10-21 03:38:24.005 | INFO | Session ID: 7345373804648743523 | module=main.py function=create_account_thread line=224
+2025-10-21 03:38:24.959 | INFO | Waiting for email verification... | module=main.py function=ajax_check_email_verified line=327
+2025-10-21 03:38:37.793 | INFO | Email verified successfully via iCloud | module=main.py function=ajax_check_email_verified line=330
+2025-10-21 03:38:41.439 | INFO | Account name available: marcusshanno | module=main.py function=ajax_check_email_verified line=305
+2025-10-21 03:38:42.248 | INFO | Password available | module=main.py function=ajax_check_email_verified line=320
+2025-10-21 03:38:43.338 | INFO | Account created successfully: marcusshanno | module=main.py function=create_steam_account line=378
+2025-10-21 03:38:43.338 | INFO | Steam account inserted into database. | module=main.py function=create_steam_account line=379
+2025-10-21 03:38:43.338 | DEBUG | {"success":1,"sessionid":"7345373804648743523","details":""} | module=main.py function=create_account_thread line=238
+2025-10-21 03:38:43.339 | INFO | Account creation completed for email: slip_cuts6n@icloud.com | module=main.py function=create_account_thread line=240
+2025-10-21 03:38:43.341 | INFO | EMAIL ASSIGNED: bargain-scherzo4m@icloud.com from iCloud account: sivasai2207@icloud.com | module=main.py function=create_account_thread line=147
+2025-10-21 03:39:26.041 | DEBUG | Cookies: steamCountry=IT%7Ce11635c6a8b2e3698511ab1b5404ca70; sessionid=fa68238f0f461fc3c97afc2a | module=main.py function=create_account_thread line=185
+2025-10-21 03:39:26.763 | INFO | Refresh Captcha Response: {'gid': '11946860117483495', 'type': 3, 'sitekey': 'e18a349a-46c2-46a0-87a8-74be79345c92', 's': None} | module=main.py function=create_account_thread line=195
+2025-10-21 03:39:48.006 | INFO | HcaptchaResponse: P1_eyJ0eXAiOiJKV1QiL | module=main.py function=create_account_thread line=198
+2025-10-21 03:39:49.571 | INFO | Session ID: 7576529696575599374 | module=main.py function=create_account_thread line=224
+2025-10-21 03:39:50.512 | INFO | Waiting for email verification... | module=main.py function=ajax_check_email_verified line=327
+2025-10-21 03:40:03.537 | INFO | Email verified successfully via iCloud | module=main.py function=ajax_check_email_verified line=330
+2025-10-21 03:40:07.049 | INFO | Account name available: sgarcia1679 | module=main.py function=ajax_check_email_verified line=305
+2025-10-21 03:40:07.681 | INFO | Password available | module=main.py function=ajax_check_email_verified line=320
+2025-10-21 03:40:08.997 | INFO | Account created successfully: sgarcia1679 | module=main.py function=create_steam_account line=378
+2025-10-21 03:40:08.998 | INFO | Steam account inserted into database. | module=main.py function=create_steam_account line=379
+2025-10-21 03:40:08.999 | DEBUG | {"success":1,"sessionid":"7576529696575599374","details":""} | module=main.py function=create_account_thread line=238
+2025-10-21 03:40:09.000 | INFO | Account creation completed for email: bargain-scherzo4m@icloud.com | module=main.py function=create_account_thread line=240
+2025-10-21 03:40:09.002 | INFO | EMAIL ASSIGNED: floret.rich4w@icloud.com from iCloud account: sivasai2207@icloud.com | module=main.py function=create_account_thread line=147
+2025-10-21 03:40:12.897 | DEBUG | Cookies: steamCountry=VN%7Cab2b7ca5179c1f864583c97eb44fbb6c; browserid=377864325458485127; sessionid=3ad0134574a271474371f095 | module=main.py function=create_account_thread line=185
+2025-10-21 03:40:14.084 | INFO | Refresh Captcha Response: {'gid': '5191460675996409', 'type': 3, 'sitekey': 'e18a349a-46c2-46a0-87a8-74be79345c92', 's': None} | module=main.py function=create_account_thread line=195
+2025-10-21 03:40:22.724 | INFO | HcaptchaResponse: P1_eyJ0eXAiOiJKV1QiL | module=main.py function=create_account_thread line=198
+2025-10-21 03:40:24.642 | INFO | Session ID: 2537651949950063846 | module=main.py function=create_account_thread line=224
+2025-10-21 03:40:25.923 | INFO | Waiting for email verification... | module=main.py function=ajax_check_email_verified line=327
+2025-10-21 03:40:38.533 | INFO | Email verified successfully via iCloud | module=main.py function=ajax_check_email_verified line=330
+2025-10-21 03:40:42.885 | INFO | Account name unavailable | module=main.py function=ajax_check_email_verified line=307
+2025-10-21 03:40:42.886 | INFO | Suggested account names: ['robert206301', 'robert206302', 'robert206303'] | module=main.py function=ajax_check_email_verified line=309
+2025-10-21 03:40:43.967 | INFO | Password available | module=main.py function=ajax_check_email_verified line=320
+2025-10-21 03:40:45.608 | INFO | Account created successfully: robert206301 | module=main.py function=create_steam_account line=378
+2025-10-21 03:40:45.609 | INFO | Steam account inserted into database. | module=main.py function=create_steam_account line=379
+2025-10-21 03:40:45.610 | DEBUG | {"success":1,"sessionid":"2537651949950063846","details":""} | module=main.py function=create_account_thread line=238
+2025-10-21 03:40:45.610 | INFO | Account creation completed for email: floret.rich4w@icloud.com | module=main.py function=create_account_thread line=240
+2025-10-21 03:40:45.613 | INFO | EMAIL ASSIGNED: ledgers.datives4g@icloud.com from iCloud account: sivasai2207@icloud.com | module=main.py function=create_account_thread line=147
+2025-10-21 03:40:49.138 | DEBUG | Cookies: steamCountry=BR%7C2e44e4c702d12e97d9ed0406a51126f2; browserid=457803218845372840; sessionid=24165891a848ffdbcb9bdba2 | module=main.py function=create_account_thread line=185
+2025-10-21 03:40:50.317 | INFO | Refresh Captcha Response: {'gid': '9695060300989790', 'type': 3, 'sitekey': 'e18a349a-46c2-46a0-87a8-74be79345c92', 's': None} | module=main.py function=create_account_thread line=195
+2025-10-21 03:40:58.581 | INFO | HcaptchaResponse: P1_eyJ0eXAiOiJKV1QiL | module=main.py function=create_account_thread line=198
+2025-10-21 03:41:00.657 | INFO | Session ID: 572373587419896368 | module=main.py function=create_account_thread line=224
+2025-10-21 03:41:01.836 | INFO | Waiting for email verification... | module=main.py function=ajax_check_email_verified line=327
+2025-10-21 03:41:14.932 | INFO | Email verified successfully via iCloud | module=main.py function=ajax_check_email_verified line=330
+2025-10-21 03:41:18.934 | INFO | Account name available: jenkinslaure | module=main.py function=ajax_check_email_verified line=305
+2025-10-21 03:41:20.162 | INFO | Password available | module=main.py function=ajax_check_email_verified line=320
+2025-10-21 03:41:22.009 | INFO | Account created successfully: jenkinslaure | module=main.py function=create_steam_account line=378
+2025-10-21 03:41:22.009 | INFO | Steam account inserted into database. | module=main.py function=create_steam_account line=379
+2025-10-21 03:41:22.010 | DEBUG | {"success":1,"sessionid":"572373587419896368","details":""} | module=main.py function=create_account_thread line=238
+2025-10-21 03:41:22.010 | INFO | Account creation completed for email: ledgers.datives4g@icloud.com | module=main.py function=create_account_thread line=240
+2025-10-21 03:41:22.012 | INFO | EMAIL ASSIGNED: stems_mossy4i@icloud.com from iCloud account: sivasai2207@icloud.com | module=main.py function=create_account_thread line=147
+2025-10-21 03:41:25.468 | DEBUG | Cookies: steamCountry=BY%7Ce82fd6a2c7837a2a48c902e968d1b52e; browserid=537742111956446446; sessionid=98f9eed2aba3dd11414da5d2 | module=main.py function=create_account_thread line=185
+2025-10-21 03:41:26.270 | INFO | Refresh Captcha Response: {'gid': '9695060300990236', 'type': 3, 'sitekey': 'e18a349a-46c2-46a0-87a8-74be79345c92', 's': None} | module=main.py function=create_account_thread line=195
+2025-10-21 03:41:34.882 | INFO | HcaptchaResponse: P1_eyJ0eXAiOiJKV1QiL | module=main.py function=create_account_thread line=198
+2025-10-21 03:41:36.522 | INFO | Session ID: 3550278185011415579 | module=main.py function=create_account_thread line=224
+2025-10-21 03:41:37.319 | INFO | Waiting for email verification... | module=main.py function=ajax_check_email_verified line=327
+2025-10-21 03:41:50.192 | INFO | Email verified successfully via iCloud | module=main.py function=ajax_check_email_verified line=330
+2025-10-21 03:41:53.631 | INFO | Account name available: askinner36 | module=main.py function=ajax_check_email_verified line=305
+2025-10-21 03:41:54.401 | INFO | Password available | module=main.py function=ajax_check_email_verified line=320
+2025-10-21 03:41:55.534 | INFO | Account created successfully: askinner36 | module=main.py function=create_steam_account line=378
+2025-10-21 03:41:55.535 | INFO | Steam account inserted into database. | module=main.py function=create_steam_account line=379
+2025-10-21 03:41:55.535 | DEBUG | {"success":1,"sessionid":"3550278185011415579","details":""} | module=main.py function=create_account_thread line=238
+2025-10-21 03:41:55.536 | INFO | Account creation completed for email: stems_mossy4i@icloud.com | module=main.py function=create_account_thread line=240
+2025-10-21 03:41:55.538 | WARNING | WARNING: No available HideMyEmail addresses for sivasai2207@icloud.com. Please ensure the iCloud generator is running and generating new HideMyEmail addresses. Checking again in 10 seconds... | module=main.py function=wait_for_emails_available line=90
+2025-10-21 04:14:18.423 | INFO | ============================================================ | module=main.py function=main line=408
+2025-10-21 04:14:18.424 | INFO | Steam Account Generator Started | module=main.py function=main line=409
+2025-10-21 04:14:18.425 | INFO | ============================================================ | module=main.py function=main line=410
+2025-10-21 04:14:18.428 | INFO | Submitting task for iCloud account: sivasai2207@icloud.com | module=main.py function=main line=433
+2025-10-21 04:14:18.430 | WARNING | WARNING: No available HideMyEmail addresses for sivasai2207@icloud.com. Please ensure the iCloud generator is running and generating new HideMyEmail addresses. Checking again in 10 seconds... | module=main.py function=wait_for_emails_available line=90

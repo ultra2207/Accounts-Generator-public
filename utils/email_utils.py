@@ -2,7 +2,12 @@ import imaplib
 import email
 from email.header import decode_header
 import os
+import sys
+sys.path.insert(0, r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator")
 from dotenv import load_dotenv
+from utils.logger import get_custom_logger
+
+logger = get_custom_logger()
 
 load_dotenv(dotenv_path='.venv/.env')
 
@@ -12,12 +17,12 @@ IMAP_SERVER = "imap.mail.me.com"
 IMAP_PORT = 993
 
 try:
-    print("Connecting to iCloud IMAP server...")
+    logger.info("Connecting to iCloud IMAP server...")
     mail = imaplib.IMAP4_SSL(IMAP_SERVER, IMAP_PORT)
     
-    print("Logging in...")
+    logger.info("Logging in...")
     mail.login(EMAIL_ACCOUNT, APP_PASSWORD)
-    print("Login successful!")
+    logger.info("Login successful!")
     
     # Select inbox
     mail.select("INBOX")
@@ -26,12 +31,12 @@ try:
     status, messages = mail.search(None, "ALL")
     email_ids = messages[0].split()
     
-    print(f"Total emails found: {len(email_ids)}")
+    logger.info(f"Total emails found: {len(email_ids)}")
     
     if len(email_ids) > 0:
         # Get the last email ID
         latest_email_id = email_ids[-1]
-        print(f"Fetching email ID: {latest_email_id}")
+        logger.info(f"Fetching email ID: {latest_email_id}")
         
         # Use BODY.PEEK instead of RFC822 for iCloud
         status, msg_data = mail.fetch(latest_email_id, "(BODY.PEEK[])")
@@ -56,13 +61,13 @@ try:
                 from_ = msg.get("From")
                 date = msg.get("Date")
                 
-                print("\n" + "="*50)
-                print("LAST EMAIL DETAILS")
-                print("="*50)
-                print(f"From: {from_}")
-                print(f"Subject: {subject}")
-                print(f"Date: {date}")
-                print("="*50)
+                logger.info("\n" + "="*50)
+                logger.info("LAST EMAIL DETAILS")
+                logger.info("="*50)
+                logger.info(f"From: {from_}")
+                logger.info(f"Subject: {subject}")
+                logger.info(f"Date: {date}")
+                logger.info("="*50)
                 
                 # Extract body
                 if msg.is_multipart():
@@ -70,21 +75,21 @@ try:
                         if part.get_content_type() == "text/plain":
                             try:
                                 body = part.get_payload(decode=True).decode('utf-8', errors='ignore')
-                                print("\nBody:")
-                                print(body[:500])
+                                logger.info("\nBody:")
+                                logger.info(body[:500])
                                 break
                             except Exception:
                                 pass
                 else:
                     try:
                         body = msg.get_payload(decode=True).decode('utf-8', errors='ignore')
-                        print("\nBody:")
-                        print(body[:500])
+                        logger.info("\nBody:")
+                        logger.info(body[:500])
                     except Exception:
-                        print("\n(Could not decode body)")
+                        logger.info("\n(Could not decode body)")
     
     mail.logout()
-    print("\nDisconnected successfully")
+    logger.info("\nDisconnected successfully")
     
 except Exception as e:
-    print(f"Error: {e}")
+    logger.error(f"Error: {e}")
