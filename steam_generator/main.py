@@ -26,10 +26,57 @@ logger = get_custom_logger()
 # Database file path
 DB_FILE = r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\database\database.db"
 
+# Log file path
+LOG_FILE = r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\utils\logs\main.log"
+
 # Configuration
 SOLVER_DOWN_RETRY_INTERVAL = 300  # 5 minutes
 NO_EMAIL_CHECK_INTERVAL = 10  # Check for emails every 10 seconds
 MAX_RETRIES = 3
+
+
+def get_hcaptcha_error_wait_time():
+    """
+    Read the most recent hCaptcha error from the log file and determine the wait time.
+    
+    Returns:
+        Tuple of (wait_time_seconds, error_message)
+    """
+    try:
+        with open(LOG_FILE, 'r', encoding='utf-8', errors='ignore') as f:
+            # Read the entire log file
+            lines = f.readlines()
+        
+        # Search backwards from the end for hCaptcha error messages
+        for line in reversed(lines):
+            # Look for ERROR messages related to hCaptcha solver
+            if 'ERROR' in line and ('hCaptcha' in line or 'captcha' in line.lower()):
+                # Extract error details from the log line
+                if '请求出错' in line or 'request error' in line:
+                    logger.info("Detected 'request error' in logs - Waiting 5 seconds...")
+                    return 5, "request error"
+                
+                elif 'low score' in line.lower() or 'score' in line.lower():
+                    logger.info("Detected 'low score' error in logs - Waiting 300 seconds...")
+                    return 300, "low score"
+                
+                elif 'rate limit' in line.lower():
+                    logger.info("Detected 'rate limit' error in logs - Waiting 300 seconds...")
+                    return 300, "rate limit"
+                
+                elif 'service.*down' in line.lower() or 'service is currently down' in line.lower():
+                    logger.info("Detected 'service down' error in logs - Waiting 300 seconds...")
+                    return 300, "service down"
+                
+                elif 'returned None' in line or 'API error' in line:
+                    logger.info("Detected API error in logs - Waiting 120 seconds (default)...")
+                    return 120, "API error or unknown"
+    
+    except Exception as e:
+        logger.error(f"Error reading log file for hCaptcha errors: {e}")
+    
+    # Default to 120 seconds if we can't determine the error
+    return 120, "unknown error"
 
 
 def get_unused_hme_id_specific_icloud(icloud_mail):
@@ -100,6 +147,7 @@ def wait_for_emails_available(icloud_mail):
 def solve_Hcaptcha_with_retry():
     """
     Solve hCaptcha with retry logic. If solver service is down, wait and retry.
+    Determines wait time based on the error type found in the log file.
     
     Returns:
         The hCaptcha response string, or None if failed after retries
@@ -116,9 +164,11 @@ def solve_Hcaptcha_with_retry():
         response = cracker.crack()
         
         if response is None:
-            logger.error("ERROR: hCaptcha solver returned None - possible API error or rate limit")
-            logger.info("INFO: Waiting 120 seconds before retrying...")
-            time.sleep(120)
+            # Read the log file to determine the appropriate wait time
+            wait_time, error_type = get_hcaptcha_error_wait_time()
+            logger.error(f"ERROR: hCaptcha solver returned None - Error type: {error_type}")
+            logger.info(f"INFO: Waiting {wait_time} seconds before retrying...")
+            time.sleep(wait_time)
             continue
         
         # Check if response is a dictionary with error information
