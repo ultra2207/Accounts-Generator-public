@@ -14,6 +14,8 @@ from utils.logger import get_custom_logger
 sys.path.insert(0, r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\icloud_generator")
 
 from icloud_generator.hidemyemail_generator.icloud import HideMyEmail
+from icloud_generator.utils.delete import purge
+from icloud_generator.utils.sync import sync_all_accounts
 
 logger = get_custom_logger()
 
@@ -21,6 +23,7 @@ DB_FILE = r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\database\databa
 BATCH_SIZE = 5
 WAIT_TIME = 30 * 60 + 5  # 30 minutes and 5 seconds
 RETRY_WAIT_TIME = 10  # 10 seconds for retries
+MAINTENANCE_INTERVAL = 6 * 60 * 60  # 6 hours in seconds
 
 
 class DatabaseManager:
@@ -197,9 +200,12 @@ class GeneratorThread(threading.Thread):
         self.total_generated = 0
         self.running = True
         self.current_status = "Initializing..."
+        self.last_maintenance = time.time()  # Track last maintenance run
+        self.maintenance_in_progress = False
     
     def interruptible_sleep(self, seconds: int, reason: str = "waiting"):
-        """Sleep in small increments so thread can be stopped quickly, showing countdown."""
+        """Sleep in small increments so thread can be stopped quickly, showing countdown.
+        Also checks for maintenance needs every minute during the wait."""
         for i in range(seconds):
             if not self.running:
                 return False
@@ -214,7 +220,70 @@ class GeneratorThread(threading.Thread):
                 self.current_status = f"{reason} - {secs}s left {count_info}"
             
             time.sleep(1)
+            
+            # Check for maintenance every 60 seconds during wait periods
+            if (i + 1) % 60 == 0 and not self.maintenance_in_progress:
+                self.check_and_run_maintenance()
+        
         return True
+    
+    def run_purge(self):
+        """Run purge operation for inactive HideMyEmail addresses."""
+        try:
+            if self.maintenance_in_progress:
+                logger.warning(f"[{self.icloud_mail}] Purge already in progress, skipping...")
+                return
+            
+            self.maintenance_in_progress = True
+            logger.info(f"[{self.icloud_mail}] 🧹 Starting purge operation...")
+            self.current_status = "Running purge..."
+            
+            # Run purge operation
+            purge(
+                purge_linked_guard_enabled_emails=True,
+                purge_linked_failed_emails=True,
+                remove_failed_rows=True
+            )
+            
+            logger.info(f"[{self.icloud_mail}] ✓ Purge operation completed")
+            self.maintenance_in_progress = False
+        except Exception as e:
+            logger.error(f"[{self.icloud_mail}] Error during purge: {str(e)}")
+            self.maintenance_in_progress = False
+    
+    def run_sync(self):
+        """Run sync operation to update HideMyEmail data from Apple servers."""
+        try:
+            if self.maintenance_in_progress:
+                logger.warning(f"[{self.icloud_mail}] Sync already in progress, skipping...")
+                return
+            
+            self.maintenance_in_progress = True
+            logger.info(f"[{self.icloud_mail}] 🔄 Starting sync operation...")
+            self.current_status = "Running sync..."
+            
+            # Fetch latest data from Apple and sync
+            sync_all_accounts()
+            
+            self.maintenance_in_progress = False
+        except Exception as e:
+            logger.error(f"[{self.icloud_mail}] Error during sync: {str(e)}")
+            self.maintenance_in_progress = False
+    
+    def check_and_run_maintenance(self):
+        """Check if maintenance is due and run purge and sync if needed."""
+        current_time = time.time()
+        if current_time - self.last_maintenance >= MAINTENANCE_INTERVAL:
+            logger.info(f"[{self.icloud_mail}] ⏰ 6-hour maintenance interval reached")
+            
+            # Run purge and sync
+            self.run_purge()
+            self.run_sync()
+            
+            self.last_maintenance = current_time
+            return True
+        return False
+        
         
     def run(self):
         """Main thread execution loop."""
@@ -222,6 +291,11 @@ class GeneratorThread(threading.Thread):
         
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
+        
+        # Run initial purge and sync at the start
+        logger.info(f"Thread {self.thread_id} Running initial maintenance...")
+        self.run_purge()
+        self.run_sync()
         
         try:
             while self.running:

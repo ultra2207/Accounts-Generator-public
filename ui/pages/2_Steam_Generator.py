@@ -243,48 +243,14 @@ def main():
             st.session_state[STATE_RUNNING] = False
             set_generator_status(GeneratorType.STEAM, GeneratorStatus.STOPPED)
     
-    # Settings panel
-    if st.session_state.get("show_settings", False):
-        st.subheader("⚙️ Settings")
-        
-        settings_col1, settings_col2 = st.columns(2)
-        
-        with settings_col1:
-            st.subheader("🎯 Target Settings")
-            target = st.number_input(
-                "Target Accounts",
-                min_value=1,
-                max_value=1000000,
-                value=st.session_state[STATE_TARGET],
-                step=100,
-                help="Set your target number of Steam accounts",
-                key="target_settings"
-            )
-            st.session_state[STATE_TARGET] = target
-        
-        with settings_col2:
-            st.subheader("⚠️ Actions")
-            
-            if st.button("🔄 Reset Generator", type="secondary", key="reset_btn"):
-                if STATE_PROCESS in st.session_state and st.session_state[STATE_PROCESS]:
-                    try:
-                        st.session_state[STATE_PROCESS].terminate()
-                        st.session_state[STATE_PROCESS].wait(timeout=5)
-                    except Exception:
-                        st.session_state[STATE_PROCESS].kill()
-                st.session_state[STATE_RUNNING] = False
-                set_generator_status(GeneratorType.STEAM, GeneratorStatus.STOPPED)
-                st.success("✅ Generator reset successfully")
-                st.rerun()
-        
-        st.divider()
-
+    # Settings panel moved to bottom
+    
     # Main content
     st.title("🎮 Steam Account Generator")
     st.markdown("---")
 
-    # Control Panel at the top
-    st.header("⚙️ Control Panel")
+    # Generator Control at the top
+    st.header("Generator Control")
 
     control_col1, control_col2 = st.columns([2, 2])
 

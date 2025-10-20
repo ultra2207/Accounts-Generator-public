@@ -20,7 +20,7 @@ sys.path.insert(0, r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\ui")
 
 from icloud_generator.hidemyemail_generator.main import MultiThreadedGenerator
 from sidebar import render_sidebar
-from state_manager import GeneratorType, GeneratorStatus, get_generator_status, set_generator_status, get_generator_start_time, set_generator_start_time
+from state_manager import GeneratorType, GeneratorStatus, get_generator_status, set_generator_status, set_generator_start_time
 from utils.logger import get_custom_logger
 
 # Initialize logger
@@ -224,8 +224,8 @@ def initialize_session_state():
         st.session_state[STATE_GENERATOR_THREAD] = None
     if "refresh_interval" not in st.session_state:
         st.session_state["refresh_interval"] = 10
-    if "show_settings" not in st.session_state:
-        st.session_state["show_settings"] = False
+    if "icloud_show_settings" not in st.session_state:
+        st.session_state["icloud_show_settings"] = False
 
 
 def create_accounts_dataframe(accounts: List[Dict]) -> pd.DataFrame:
@@ -328,64 +328,23 @@ def render_icloud_generator():
     """Render the iCloud generator control and monitoring page."""
     # Initialize variables
     is_running = get_generator_status(GeneratorType.ICLOUD) == GeneratorStatus.RUNNING
-    start_time = get_generator_start_time(GeneratorType.ICLOUD)
     
     st.divider()
     
-    # Settings panel
-    if st.session_state.get("show_settings", False):
-        st.subheader("⚙️ Settings")
-        
-        settings_col1, settings_col2 = st.columns(2)
-        
-        with settings_col1:
-            st.subheader("🔄 Display Settings")
-            refresh_interval = st.slider(
-                "Dashboard refresh interval (seconds)",
-                min_value=1,
-                max_value=60,
-                value=st.session_state.get("refresh_interval", 10),
-                help="How often to refresh the dashboard display",
-                key="refresh_slider"
-            )
-            
-            if refresh_interval != st.session_state.get("refresh_interval", 10):
-                st.session_state["refresh_interval"] = refresh_interval
-                st.success(f"✅ Refresh interval updated: {refresh_interval} seconds")
-        
-        with settings_col2:
-            st.subheader("⚠️ Actions")
-            
-            if st.button("🔄 Reset Generator", type="secondary", key="reset_btn"):
-                if is_running:
-                    stop_generator_thread()
-                set_generator_status(GeneratorType.ICLOUD, GeneratorStatus.STOPPED)
-                set_generator_start_time(GeneratorType.ICLOUD, None)
-                st.success("✅ Generator reset successfully")
-                st.rerun()
-            
-            if st.button("🗑️ Clear Session", type="secondary", key="clear_btn"):
-                for key in list(st.session_state.keys()):
-                    if key not in ["show_settings", "refresh_interval"]:
-                        del st.session_state[key]
-                st.success("✅ Session cleared")
-                st.rerun()
-        
-        st.divider()
-    
-    st.title("📧 iCloud HideMyEmail Generator")
+    st.title(" iCloud HideMyEmail Generator")
     st.markdown("Generate and manage HideMyEmail addresses across multiple iCloud accounts")
     
-    # Control section
-    st.subheader("🎮 Generator Control")
+    # Control section - simplified with just 2 buttons
+    st.subheader("Generator Control")
     
-    col1, col2, col3, col4, col5 = st.columns(5)
+    col1, col2 = st.columns(2)
     
     with col1:
         if st.button(
-            "▶️ Start Generator" if not is_running else "⏸️ Generator Running",
+            "▶️ Start Generator",
             disabled=is_running,
-            key="start_btn"
+            key="start_btn",
+            use_container_width=True
         ):
             set_generator_status(GeneratorType.ICLOUD, GeneratorStatus.RUNNING)
             start_generator_thread()
@@ -396,31 +355,13 @@ def render_icloud_generator():
         if st.button(
             "⏹️ Stop Generator",
             disabled=not is_running,
-            key="stop_btn"
+            key="stop_btn",
+            use_container_width=True
         ):
             stop_generator_thread()
             set_generator_status(GeneratorType.ICLOUD, GeneratorStatus.STOPPED)
             set_generator_start_time(GeneratorType.ICLOUD, None)
             st.info("ℹ️ Generator stopped.")
-            st.rerun()
-    
-    with col3:
-        if start_time:
-            elapsed = (datetime.now() - datetime.fromtimestamp(start_time)).total_seconds()
-            st.metric("Running For", format_time_delta(int(elapsed)))
-        else:
-            st.metric("Status", "⏹️ Stopped")
-    
-    with col4:
-        # Thread status
-        if st.session_state[STATE_GENERATOR_THREAD] and st.session_state[STATE_GENERATOR_THREAD].is_alive():
-            st.metric("Thread Status", "🟢 Active")
-        else:
-            st.metric("Thread Status", "🔴 Inactive")
-    
-    with col5:
-        if st.button("⚙️", key="settings_btn_main", width='stretch', help="Settings"):
-            st.session_state["show_settings"] = not st.session_state.get("show_settings", False)
             st.rerun()
     
     st.divider()
@@ -507,6 +448,49 @@ def render_icloud_generator():
             "Fill ETA": st.column_config.TextColumn("Fill ETA", width="small"),
         }
     )
+    
+    st.divider()
+    
+    # Settings button at the bottom
+    col_settings = st.columns([1])
+    with col_settings[0]:
+        if st.button("⚙️ Settings", use_container_width=True, key="settings_btn_bottom"):
+            st.session_state["icloud_show_settings"] = not st.session_state.get("icloud_show_settings", False)
+            st.rerun()
+    
+    # Settings panel below the button
+    if st.session_state.get("icloud_show_settings", False):
+        st.divider()
+        st.subheader("⚙️ iCloud Settings")
+        
+        settings_col1, settings_col2 = st.columns([3, 1])
+        
+        with settings_col1:
+            st.subheader("🔄 Display Settings")
+            refresh_interval = st.slider(
+                "Dashboard refresh interval (seconds)",
+                min_value=1,
+                max_value=60,
+                value=st.session_state.get("refresh_interval", 10),
+                help="How often to refresh the dashboard display",
+                key="icloud_refresh_slider"
+            )
+            
+            if refresh_interval != st.session_state.get("refresh_interval", 10):
+                st.session_state["refresh_interval"] = refresh_interval
+                st.success(f"✅ Refresh interval updated: {refresh_interval} seconds")
+        
+        with settings_col2:
+            st.subheader("⚠️ Actions")
+            
+            if st.button("🔄 Reset Generator", type="secondary", key="icloud_reset_btn", use_container_width=True):
+                is_running = get_generator_status(GeneratorType.ICLOUD) == GeneratorStatus.RUNNING
+                if is_running:
+                    stop_generator_thread()
+                set_generator_status(GeneratorType.ICLOUD, GeneratorStatus.STOPPED)
+                set_generator_start_time(GeneratorType.ICLOUD, None)
+                st.success("✅ Generator reset successfully")
+                st.rerun()
 
 
 def render_settings():
