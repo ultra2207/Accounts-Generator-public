@@ -1,6 +1,0 @@
-2025-10-21 03:35:18.984 | INFO | 🚀 Starting Steam Account Generator... | module=2_Steam_Generator.py function=start_generator line=39
-2025-10-21 03:35:18.997 | SUCCESS | ✅ Steam Account Generator successfully started! | module=2_Steam_Generator.py function=start_generator line=52
-2025-10-21 03:38:02.766 | WARNING | ⏹️ Stopping Steam Account Generator... | module=2_Steam_Generator.py function=stop_generator line=63
-2025-10-21 03:38:02.769 | SUCCESS | ✅ Steam Account Generator successfully stopped! | module=2_Steam_Generator.py function=stop_generator line=69
-2025-10-21 03:38:06.643 | INFO | 🚀 Starting Steam Account Generator... | module=2_Steam_Generator.py function=start_generator line=39
-2025-10-21 03:38:06.654 | SUCCESS | ✅ Steam Account Generator successfully started! | module=2_Steam_Generator.py function=start_generator line=52
