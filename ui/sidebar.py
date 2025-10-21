@@ -30,7 +30,6 @@ def format_time_delta(seconds: int) -> str:
 def render_sidebar():
     """Render the sidebar with generator status."""
     st.sidebar.markdown("## Generators Status")
-    st.sidebar.divider()
     
     # iCloud Generator Status
     icloud_status = get_generator_status(GeneratorType.ICLOUD)

@@ -13,6 +13,7 @@ dependencies = [
     "faker>=37.11.0",
     "flask>=3.1.2",
     "loguru>=0.7.3",
+    "matplotlib>=3.10.7",
     "playwright>=1.55.0",
     "protobuf>=6.32.1",
     "pyautogui>=0.9.54",
@@ -23,6 +24,7 @@ dependencies = [
     "python-dotenv>=1.0.0",
     "requests>=2.32.5",
     "rich>=14.2.0",
+    "steamguard>=1.0.6",
     "streamlit>=1.50.0",
     "tqdm>=4.67.1",
 ]

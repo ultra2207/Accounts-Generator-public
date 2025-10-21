@@ -24,14 +24,13 @@ st.markdown("""
 
 Select a generator from the sidebar to get started:
 
-- **📧 iCloud Generator** - Generate and manage HideMyEmail addresses
-- **🎮 Steam Generator** - Generate Steam accounts automatically
-
+- **iCloud Generator** - Generate and manage HideMyEmail addresses
+- **Steam Generator** - Generate Steam accounts automatically
+- **Logs** - Monitor all logs in real time
 ### How to use:
 1. Navigate using the sidebar menu
 2. Click the **Start Generator** button to begin
-3. Monitor progress in real-time
-4. Access settings via the ⚙️ button on each page
+3. Monitor progress in real-time using the Logs page
 
 Both generators run as independent services. Their status is displayed in the sidebar.
 """)

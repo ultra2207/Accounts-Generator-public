@@ -368,6 +368,93 @@ def get_active_icloud_accounts_with_emails():
         return []
 
 
+def get_accounts_without_guard():
+    """
+    Get all Steam accounts that have guard_enabled = 0 (Steam Guard not yet set up).
+    
+    Returns:
+        List of dictionaries containing account details with keys:
+        - steam_id, username, password, email, verified, guard_enabled
+    """
+    try:
+        conn = sqlite3.connect(DB_FILE)
+        conn.execute('PRAGMA foreign_keys = ON;')
+        cursor = conn.cursor()
+        
+        query = '''
+            SELECT steam_id, username, password, email, verified, guard_enabled
+            FROM steam_accounts
+            WHERE guard_enabled = 0
+            ORDER BY creation_date ASC
+        '''
+        
+        cursor.execute(query)
+        results = cursor.fetchall()
+        
+        cursor.close()
+        conn.close()
+        
+        accounts = []
+        if results:
+            for row in results:
+                accounts.append({
+                    'steam_id': row[0],
+                    'username': row[1],
+                    'password': row[2],
+                    'email': row[3],
+                    'verified': row[4],
+                    'guard_enabled': row[5]
+                })
+        
+        return accounts
+    except sqlite3.Error as e:
+        logger.error(f"Error getting accounts without guard: {e}")
+        return []
+
+
+def update_account_guard_enabled(username, guard_enabled=1, shared_secret=None, 
+                                 identity_secret=None, revocation_code=None):
+    """
+    Update the guard_enabled status and secrets for a Steam account after successful setup.
+    
+    Args:
+        username: Steam account username (used as primary key)
+        guard_enabled: Whether Steam Guard is now enabled (default 1)
+        shared_secret: Steam Guard shared secret
+        identity_secret: Steam Guard identity secret
+        revocation_code: Steam Guard revocation code
+    
+    Returns:
+        True if successful, False otherwise
+    """
+    conn = sqlite3.connect(DB_FILE)
+    conn.execute('PRAGMA foreign_keys = ON;')
+    
+    try:
+        conn.execute('''
+            UPDATE steam_accounts
+            SET guard_enabled = ?,
+                shared_secret = ?,
+                identity_secret = ?,
+                revocation_code = ?
+            WHERE username = ?
+        ''', (guard_enabled, shared_secret, identity_secret, revocation_code, username))
+        
+        conn.commit()
+        rows_affected = conn.total_changes
+        conn.close()
+        
+        if rows_affected > 0:
+            return True
+        else:
+            logger.warning(f"No account found with username: {username}")
+            return False
+    except sqlite3.Error as e:
+        logger.error(f"Error updating account guard status: {e}")
+        conn.close()
+        return False
+
+
 if __name__ == "__main__":
     create_icloud_tables()
     create_steam_account_database()

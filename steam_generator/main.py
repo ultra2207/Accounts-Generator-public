@@ -1,6 +1,7 @@
 import random
 import time
 import sqlite3
+import asyncio
 from concurrent.futures import ThreadPoolExecutor
 from bs4 import BeautifulSoup
 import sys
@@ -20,6 +21,7 @@ from database.db_utils import (
     get_active_icloud_accounts_with_emails
 )
 from utils.logger import get_custom_logger
+from gaurd.main import apply_steamguard_all
 
 logger = get_custom_logger()
 
@@ -431,6 +433,14 @@ def create_steam_account(accountname, pass_word, lt, g_creationSessionID, g_embe
                 if db_insert_success:
                     logger.info(f'Account created successfully: {accountname}')
                     logger.info('Steam account inserted into database.')
+                    
+                    # Apply Steam Guard to the newly created account
+                    logger.info(f'Applying Steam Guard to {accountname}...')
+                    try:
+                        asyncio.run(apply_steamguard_all())
+                        logger.info(f'Steam Guard applied successfully for {accountname}')
+                    except Exception as e:
+                        logger.error(f'Failed to apply Steam Guard for {accountname}: {e}')
                 else:
                     logger.warning('Account created but failed to insert into database.')
                 
@@ -474,6 +484,15 @@ def main():
                         "Please ensure the iCloud generator is running. "
                         "Checking again in 10 seconds..."
                     )
+                    
+                    # Apply Steam Guard to any accounts that don't have it yet
+                    logger.info("Applying Steam Guard to accounts without guard enabled...")
+                    try:
+                        asyncio.run(apply_steamguard_all())
+                        logger.info("Steam Guard batch processing completed")
+                    except Exception as e:
+                        logger.error(f"Failed to apply Steam Guard batch: {e}")
+                    
                     time.sleep(10)
                     continue
                 

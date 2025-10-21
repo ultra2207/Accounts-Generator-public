@@ -31,7 +31,7 @@ def add_steamguard(email, refresh_token, client_id, steamguardproxy):
         pyautogui.write(proxy_command)
 
     else:
-        pyautogui.write("steamguard setup")
+        pyautogui.write("steamGuard linker")
     pyautogui.press("enter")
 
     time.sleep(1.5)
@@ -105,7 +105,7 @@ def add_steamguard(email, refresh_token, client_id, steamguardproxy):
                                 # Update secrets and steamguard status
                                 update_secrets(email, identity_secret, shared_secret)
                                 update_steamguard_status(email, True)
-                                print("Steam Guard setup completed successfully!")
+                                print("Steam Guard linker completed successfully!")
                                 time.sleep(10)
                                 cmd_window[0].close()  # Close the command window
                                 return True
