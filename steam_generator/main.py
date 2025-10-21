@@ -30,7 +30,7 @@ logger = get_custom_logger()
 DB_FILE = r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\database\database.db"
 
 # Log file path
-LOG_FILE = r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\utils\logs\main.log"
+LOG_FILE = r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\utils\logs\consolidated_logs\app.log"
 
 # Configuration
 SOLVER_DOWN_RETRY_INTERVAL = 300  # 5 minutes
@@ -41,64 +41,82 @@ MAX_RETRIES = 3
 def get_hcaptcha_error_wait_time():
     """
     Read the most recent hCaptcha error from the log file and determine the wait time.
-    Parses the actual error response to get the correct wait time.
+    Searches from latest logs backwards and returns the first error found.
+    For time-based errors:
+    - "Your response to the CAPTCHA appears to be invalid": (15 minutes - age)
+    - "low score issue": (15 minutes - age)
     
     Returns:
         Tuple of (wait_time_seconds, error_message)
     """
     try:
-        import re
+        from datetime import datetime, timedelta
+        
         with open(LOG_FILE, 'r', encoding='utf-8', errors='ignore') as f:
-            # Read the entire log file
             lines = f.readlines()
         
-        # Search backwards from the end for lines with 'en_msg' (the JSON response)
+        # Search backwards from the end for error patterns
         for line in reversed(lines):
-            # Look for the JSON response with 'en_msg' from pynocaptcha - this is most reliable
-            if 'en_msg' in line and ('pynocaptcha' in line.lower() or 'crackers' in line.lower()):
+            line_lower = line.lower()
+            
+            # Check for request error first
+            if 'request error' in line_lower:
+                logger.info("Detected 'request error' in logs - Waiting 10 seconds...")
+                return 10, "request error"
+            
+            # Check for time-based errors (low score issue)
+            if 'low score' in line_lower:
                 try:
-                    # Extract the en_msg value from the response
-                    # Look for 'en_msg': 'value' or "en_msg": "value"
-                    en_msg_match = re.search(r"'en_msg':\s*'([^']*)'", line)
-                    if not en_msg_match:
-                        en_msg_match = re.search(r'"en_msg":\s*"([^"]*)"', line)
+                    # Extract datetime from the line
+                    datetime_str = line[:19]
+                    log_time = datetime.strptime(datetime_str, "%Y-%m-%d %H:%M:%S")
+                    current_time = datetime.now()
+                    time_diff = current_time - log_time
                     
-                    if en_msg_match:
-                        en_msg = en_msg_match.group(1)
-                        
-                        # Check for 'request error' (highest priority, shortest wait)
-                        if en_msg == 'request error':
-                            logger.info("Detected 'request error' in logs - Waiting 5 seconds...")
-                            return 5, "request error"
-                        
-                        # Check for 'low score' error
-                        elif 'low score' in en_msg.lower():
-                            logger.info("Detected 'low score' error in logs - Waiting 300 seconds...")
-                            return 300, "low score"
-                        
-                        # Check for 'rate limit' error
-                        elif 'rate limit' in en_msg.lower():
-                            logger.info("Detected 'rate limit' error in logs - Waiting 300 seconds...")
-                            return 300, "rate limit"
-                        
-                        # Check for 'service down' error
-                        elif 'service' in en_msg.lower() and 'down' in en_msg.lower():
-                            logger.info("Detected 'service down' error in logs - Waiting 300 seconds...")
-                            return 300, "service down"
-                        
-                        # For any other error, return 10 seconds
-                        else:
-                            logger.info(f"Detected API error '{en_msg}' in logs - Waiting 10 seconds...")
-                            return 10, en_msg
+                    # Wait time = 15 minutes - age of the error
+                    max_wait = timedelta(minutes=15)
+                    remaining_wait = max(0, (max_wait - time_diff).total_seconds())
+                    
+                    if remaining_wait > 0:
+                        logger.info(f"Detected 'low score issue' from {time_diff} ago - Waiting {int(remaining_wait)} seconds...")
+                        return int(remaining_wait), "low score"
+                    else:
+                        logger.info("Low score issue is older than 15 mins - Waiting 10 seconds...")
+                        return 10, "low score (old)"
                 except Exception as parse_error:
-                    logger.debug(f"Error parsing en_msg from line: {parse_error}")
+                    logger.debug(f"Error parsing low score error: {parse_error}")
                     continue
+            
+            # Check for invalid CAPTCHA response (special handling with time-based wait)
+            if "appears to be invalid" in line:
+                try:
+                    # Extract datetime from the line
+                    datetime_str = line[:19]
+                    log_time = datetime.strptime(datetime_str, "%Y-%m-%d %H:%M:%S")
+                    current_time = datetime.now()
+                    time_diff = current_time - log_time
+                    
+                    # Wait time = 15 minutes - age of the error
+                    max_wait = timedelta(minutes=15)
+                    remaining_wait = max(0, (max_wait - time_diff).total_seconds())
+                    
+                    if remaining_wait > 0:
+                        logger.info(f"Detected invalid CAPTCHA response from {time_diff} ago - Waiting {int(remaining_wait)} seconds...")
+                        return int(remaining_wait), "invalid captcha"
+                    else:
+                        logger.info("Invalid CAPTCHA error is older than 15 mins - Waiting 10 seconds...")
+                        return 10, "invalid captcha (old)"
+                except Exception as parse_error:
+                    logger.debug(f"Error parsing invalid CAPTCHA error: {parse_error}")
+                    continue
+        
+        # Default to 10 seconds if we can't determine the error
+        logger.info("Unable to determine specific error from logs - Waiting 10 seconds...")
+        return 10, "unknown error"
     
     except Exception as e:
         logger.error(f"Error reading log file for hCaptcha errors: {e}")
-
-    # Default to 10 seconds if we can't determine the error
-    return 10, "unknown error"
+        return 10, "unknown error"
 
 
 def get_unused_hme_id_specific_icloud(icloud_mail):
@@ -170,28 +188,52 @@ def check_captcha_service_issues():
     """
     Check the log file for critical CAPTCHA service issues.
     Looks for:
-    1. "low score issue"
-    2. "Your response to the CAPTCHA appears to be invalid"
-    
-    These can span multiple lines in the log file.
+    1. "Your response to the CAPTCHA appears to be invalid"
+    2. "low score issue"
+    Searches backwards and checks if either error is within 15 minutes.
+    If yes, returns True (issue detected), if older than 15 mins returns False.
     
     Returns:
-        True if critical issues detected, False otherwise
+        True if critical issue detected within 15 minutes, False otherwise
     """
     try:
-        # Read the last portion of the log file
+        from datetime import datetime, timedelta
+        
         with open(LOG_FILE, 'r', encoding='utf-8', errors='ignore') as f:
-            # Read the entire log file
-            content = f.read()
+            lines = f.readlines()
         
-        # Check for the two critical error patterns
-        if "low score issue" in content.lower():
-            logger.critical("Detected 'low score issue' in recent logs - CAPTCHA service having issues")
-            return True
-        
-        if "Your response to the CAPTCHA appears to be invalid" in content:
-            logger.critical("Detected invalid CAPTCHA response in recent logs - CAPTCHA service having issues")
-            return True
+        # Search backwards for either error pattern
+        for line in reversed(lines):
+            error_found = None
+            error_type = None
+            
+            # Check for both error types
+            if "Your response to the CAPTCHA appears to be invalid" in line:
+                error_found = True
+                error_type = "invalid CAPTCHA response"
+            elif "low score issue" in line.lower():
+                error_found = True
+                error_type = "low score issue"
+            
+            if error_found:
+                # Extract datetime from the line (format: YYYY-MM-DD HH:MM:SS.mmm)
+                try:
+                    # Datetime is at the start of the line
+                    datetime_str = line[:19]  # Get "YYYY-MM-DD HH:MM:SS"
+                    log_time = datetime.strptime(datetime_str, "%Y-%m-%d %H:%M:%S")
+                    current_time = datetime.now()
+                    time_diff = current_time - log_time
+                    
+                    # If the error is within 15 minutes, return True
+                    if time_diff <= timedelta(minutes=15):
+                        logger.critical(f"Detected {error_type} from {time_diff} ago - CAPTCHA service having issues")
+                        return True
+                    else:
+                        logger.info(f"{error_type.capitalize()} found but it's {time_diff} old (older than 15 mins) - ignoring")
+                        return False
+                except Exception as parse_error:
+                    logger.debug(f"Error parsing datetime from line: {parse_error}")
+                    continue
         
         return False
     
@@ -258,11 +300,11 @@ def solve_Hcaptcha_with_retry():
                     time.sleep(5)
                     continue
                 
-                # If low score issue, wait 300 seconds
+                # If low score issue, wait 600 seconds (10 minutes)
                 elif "low score" in en_msg.lower() or "score" in en_msg.lower():
                     logger.error(f"ERROR: hCaptcha solver low score issue: {response}")
-                    logger.info("INFO: Waiting 300 seconds before retrying...")
-                    time.sleep(300)
+                    logger.info("INFO: Waiting 600 seconds (10 minutes) before retrying...")
+                    time.sleep(600)
                     continue
                 
                 # For any other error, wait 120 seconds
@@ -333,7 +375,7 @@ def create_account_thread(icloud_mail, use_proxy=True, retries=MAX_RETRIES):
                         raise Exception("Get init_id failed.")
             cookies = response.cookies.get_dict()
             cookie_str = '; '.join([f"{k}={v}" for k, v in cookies.items()])
-            logger.debug(f"Cookies: {cookie_str}")
+            logger.trace(f"Cookies: {cookie_str}")
             headers = get_headers(useragent, cookie_str)
             url = "https://store.steampowered.com/join/refreshcaptcha/"
 
@@ -343,7 +385,7 @@ def create_account_thread(icloud_mail, use_proxy=True, retries=MAX_RETRIES):
             }
             response = session.post(url, headers=headers, data=data)
             response_json = response.json()
-            logger.info(f'Refresh Captcha Response: {response_json}')
+            logger.trace(f'Refresh Captcha Response: {response_json}')
             gid = response_json['gid']
             HcaptchaResponse = solve_Hcaptcha_with_retry()
             logger.info(f'HcaptchaResponse: {HcaptchaResponse[:20]}')
