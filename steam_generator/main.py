@@ -2,6 +2,7 @@ import random
 import time
 import sqlite3
 import asyncio
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from bs4 import BeautifulSoup
 import sys
@@ -40,6 +41,7 @@ MAX_RETRIES = 3
 def get_hcaptcha_error_wait_time():
     """
     Read the most recent hCaptcha error from the log file and determine the wait time.
+    Parses the actual error response to get the correct wait time.
     
     Returns:
         Tuple of (wait_time_seconds, error_message)
@@ -51,34 +53,69 @@ def get_hcaptcha_error_wait_time():
         
         # Search backwards from the end for hCaptcha error messages
         for line in reversed(lines):
-            # Look for ERROR messages related to hCaptcha solver
-            if 'ERROR' in line and ('hCaptcha' in line or 'captcha' in line.lower()):
-                # Extract error details from the log line
-                if '请求出错' in line or 'request error' in line:
-                    logger.info("Detected 'request error' in logs - Waiting 5 seconds...")
-                    return 5, "request error"
+            # Look for lines with error information from pynocaptcha
+            if 'pynocaptcha' in line.lower() or 'crackers' in line.lower():
+                # First, try to extract 'en_msg' value from the response
+                if 'en_msg' in line:
+                    try:
+                        import re
+                        # Look for 'en_msg': 'value' or "en_msg": "value"
+                        en_msg_match = re.search(r"'en_msg':\s*'([^']*)'", line)
+                        if not en_msg_match:
+                            en_msg_match = re.search(r'"en_msg":\s*"([^"]*)"', line)
+                        
+                        if en_msg_match:
+                            en_msg = en_msg_match.group(1)
+                            
+                            # Check for 'request error' (highest priority, shortest wait)
+                            if en_msg == 'request error':
+                                logger.info("Detected 'request error' in logs - Waiting 5 seconds...")
+                                return 5, "request error"
+                            
+                            # Check for 'low score' error
+                            elif 'low score' in en_msg.lower():
+                                logger.info("Detected 'low score' error in logs - Waiting 300 seconds...")
+                                return 300, "low score"
+                            
+                            # Check for 'rate limit' error
+                            elif 'rate limit' in en_msg.lower():
+                                logger.info("Detected 'rate limit' error in logs - Waiting 300 seconds...")
+                                return 300, "rate limit"
+                            
+                            # Check for 'service down' error
+                            elif 'service' in en_msg.lower() and 'down' in en_msg.lower():
+                                logger.info("Detected 'service down' error in logs - Waiting 300 seconds...")
+                                return 300, "service down"
+                            
+                            # For any other error, return 120 seconds
+                            else:
+                                logger.info(f"Detected API error '{en_msg}' in logs - Waiting 120 seconds (default)...")
+                                return 120, en_msg
+                    except Exception as parse_error:
+                        logger.debug(f"Error parsing en_msg from line: {parse_error}")
+                        continue
                 
-                elif 'low score' in line.lower() or 'score' in line.lower():
-                    logger.info("Detected 'low score' error in logs - Waiting 300 seconds...")
-                    return 300, "low score"
-                
-                elif 'rate limit' in line.lower():
-                    logger.info("Detected 'rate limit' error in logs - Waiting 300 seconds...")
-                    return 300, "rate limit"
-                
-                elif 'service.*down' in line.lower() or 'service is currently down' in line.lower():
-                    logger.info("Detected 'service down' error in logs - Waiting 300 seconds...")
-                    return 300, "service down"
-                
-                elif 'returned None' in line or 'API error' in line:
-                    logger.info("Detected API error in logs - Waiting 120 seconds (default)...")
-                    return 120, "API error or unknown"
+                # If no 'en_msg' found in this line, check for error text patterns
+                elif 'ERROR' in line or 'request error' in line or '请求出错' in line:
+                    # Check for specific error patterns in the line text
+                    if 'request error' in line or '请求出错' in line:
+                        logger.info("Detected 'request error' in logs - Waiting 5 seconds...")
+                        return 5, "request error"
+                    elif 'low score' in line.lower():
+                        logger.info("Detected 'low score' error in logs - Waiting 300 seconds...")
+                        return 300, "low score"
+                    elif 'rate limit' in line.lower():
+                        logger.info("Detected 'rate limit' error in logs - Waiting 300 seconds...")
+                        return 300, "rate limit"
+                    elif 'service' in line.lower() and 'down' in line.lower():
+                        logger.info("Detected 'service down' error in logs - Waiting 300 seconds...")
+                        return 300, "service down"
     
     except Exception as e:
         logger.error(f"Error reading log file for hCaptcha errors: {e}")
-    
-    # Default to 120 seconds if we can't determine the error
-    return 120, "unknown error"
+
+    # Default to 5 seconds if we can't determine the error
+    return 5, "unknown error"
 
 
 def get_unused_hme_id_specific_icloud(icloud_mail):
@@ -149,7 +186,8 @@ def wait_for_emails_available(icloud_mail):
 def solve_Hcaptcha_with_retry():
     """
     Solve hCaptcha with retry logic. If solver service is down, wait and retry.
-    Determines wait time based on the error type found in the log file.
+    Runs crack() in a separate thread with a 30-second timeout.
+    If timeout occurs, waits 120 seconds and retries.
     
     Returns:
         The hCaptcha response string, or None if failed after retries
@@ -163,7 +201,25 @@ def solve_Hcaptcha_with_retry():
             referer="https://store.steampowered.com/join/",
         )
         
-        response = cracker.crack()
+        # Run crack() in a separate thread with 30-second timeout
+        response = [None]  # Use list to store response from thread
+        
+        def crack_thread():
+            response[0] = cracker.crack()
+        
+        thread = threading.Thread(target=crack_thread, daemon=True)
+        thread.start()
+        thread.join(timeout=30)  # Wait max 30 seconds
+        
+        # Check if thread is still alive (timeout occurred)
+        if thread.is_alive():
+            logger.error("ERROR: hCaptcha solver thread timeout (exceeded 30 seconds)")
+            logger.info("INFO: Waiting 120 seconds before retrying...")
+            time.sleep(120)
+            continue
+        
+        # Thread completed, check the response
+        response = response[0]
         
         if response is None:
             # Read the log file to determine the appropriate wait time
@@ -323,7 +379,7 @@ def create_account_thread(icloud_mail, use_proxy=True, retries=MAX_RETRIES):
             except Exception:
                 pass
             logger.warning(f"Failed to create account for email {email_address}. Fetching new email from iCloud {icloud_mail}...")
-            time.sleep(2)  # Brief delay before fetching a new email
+            time.sleep(5)  # Brief delay before fetching a new email
 
 
 
