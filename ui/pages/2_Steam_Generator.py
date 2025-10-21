@@ -246,16 +246,16 @@ def main():
     # Settings panel moved to bottom
     
     # Main content
-    st.title("🎮 Steam Account Generator")
+    st.title("Steam Account Generator")
     st.markdown("---")
 
     # Generator Control at the top
     st.header("Generator Control")
 
-    control_col1, control_col2 = st.columns([2, 2])
+    control_col1, control_col2 = st.columns(2)
 
     with control_col1:
-        if st.button("▶️ Start Generator", key="start_btn", width='stretch', disabled=st.session_state[STATE_RUNNING]):
+        if st.button("▶️ Start Generator", key="start_btn", disabled=st.session_state[STATE_RUNNING], width='stretch'):
             start_generator()
             st.rerun()
 

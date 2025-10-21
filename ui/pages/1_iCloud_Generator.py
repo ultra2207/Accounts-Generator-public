@@ -433,7 +433,7 @@ def render_icloud_generator():
     # Display dataframe with custom styling
     st.dataframe(
         df,
-        width="stretch",
+        width='stretch',
         hide_index=True,
         column_config={
             "Email": st.column_config.TextColumn("Email Address", width="medium"),

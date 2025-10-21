@@ -47,75 +47,58 @@ def get_hcaptcha_error_wait_time():
         Tuple of (wait_time_seconds, error_message)
     """
     try:
+        import re
         with open(LOG_FILE, 'r', encoding='utf-8', errors='ignore') as f:
             # Read the entire log file
             lines = f.readlines()
         
-        # Search backwards from the end for hCaptcha error messages
+        # Search backwards from the end for lines with 'en_msg' (the JSON response)
         for line in reversed(lines):
-            # Look for lines with error information from pynocaptcha
-            if 'pynocaptcha' in line.lower() or 'crackers' in line.lower():
-                # First, try to extract 'en_msg' value from the response
-                if 'en_msg' in line:
-                    try:
-                        import re
-                        # Look for 'en_msg': 'value' or "en_msg": "value"
-                        en_msg_match = re.search(r"'en_msg':\s*'([^']*)'", line)
-                        if not en_msg_match:
-                            en_msg_match = re.search(r'"en_msg":\s*"([^"]*)"', line)
+            # Look for the JSON response with 'en_msg' from pynocaptcha - this is most reliable
+            if 'en_msg' in line and ('pynocaptcha' in line.lower() or 'crackers' in line.lower()):
+                try:
+                    # Extract the en_msg value from the response
+                    # Look for 'en_msg': 'value' or "en_msg": "value"
+                    en_msg_match = re.search(r"'en_msg':\s*'([^']*)'", line)
+                    if not en_msg_match:
+                        en_msg_match = re.search(r'"en_msg":\s*"([^"]*)"', line)
+                    
+                    if en_msg_match:
+                        en_msg = en_msg_match.group(1)
                         
-                        if en_msg_match:
-                            en_msg = en_msg_match.group(1)
-                            
-                            # Check for 'request error' (highest priority, shortest wait)
-                            if en_msg == 'request error':
-                                logger.info("Detected 'request error' in logs - Waiting 5 seconds...")
-                                return 5, "request error"
-                            
-                            # Check for 'low score' error
-                            elif 'low score' in en_msg.lower():
-                                logger.info("Detected 'low score' error in logs - Waiting 300 seconds...")
-                                return 300, "low score"
-                            
-                            # Check for 'rate limit' error
-                            elif 'rate limit' in en_msg.lower():
-                                logger.info("Detected 'rate limit' error in logs - Waiting 300 seconds...")
-                                return 300, "rate limit"
-                            
-                            # Check for 'service down' error
-                            elif 'service' in en_msg.lower() and 'down' in en_msg.lower():
-                                logger.info("Detected 'service down' error in logs - Waiting 300 seconds...")
-                                return 300, "service down"
-                            
-                            # For any other error, return 120 seconds
-                            else:
-                                logger.info(f"Detected API error '{en_msg}' in logs - Waiting 120 seconds (default)...")
-                                return 120, en_msg
-                    except Exception as parse_error:
-                        logger.debug(f"Error parsing en_msg from line: {parse_error}")
-                        continue
-                
-                # If no 'en_msg' found in this line, check for error text patterns
-                elif 'ERROR' in line or 'request error' in line or '请求出错' in line:
-                    # Check for specific error patterns in the line text
-                    if 'request error' in line or '请求出错' in line:
-                        logger.info("Detected 'request error' in logs - Waiting 5 seconds...")
-                        return 5, "request error"
-                    elif 'low score' in line.lower():
-                        logger.info("Detected 'low score' error in logs - Waiting 300 seconds...")
-                        return 300, "low score"
-                    elif 'rate limit' in line.lower():
-                        logger.info("Detected 'rate limit' error in logs - Waiting 300 seconds...")
-                        return 300, "rate limit"
-                    elif 'service' in line.lower() and 'down' in line.lower():
-                        logger.info("Detected 'service down' error in logs - Waiting 300 seconds...")
-                        return 300, "service down"
+                        # Check for 'request error' (highest priority, shortest wait)
+                        if en_msg == 'request error':
+                            logger.info("Detected 'request error' in logs - Waiting 5 seconds...")
+                            return 5, "request error"
+                        
+                        # Check for 'low score' error
+                        elif 'low score' in en_msg.lower():
+                            logger.info("Detected 'low score' error in logs - Waiting 300 seconds...")
+                            return 300, "low score"
+                        
+                        # Check for 'rate limit' error
+                        elif 'rate limit' in en_msg.lower():
+                            logger.info("Detected 'rate limit' error in logs - Waiting 300 seconds...")
+                            return 300, "rate limit"
+                        
+                        # Check for 'service down' error
+                        elif 'service' in en_msg.lower() and 'down' in en_msg.lower():
+                            logger.info("Detected 'service down' error in logs - Waiting 300 seconds...")
+                            return 300, "service down"
+                        
+                        # For any other error, return 10 seconds
+                        else:
+                            logger.info(f"Detected API error '{en_msg}' in logs - Waiting 10 seconds...")
+                            return 10, en_msg
+                except Exception as parse_error:
+                    logger.debug(f"Error parsing en_msg from line: {parse_error}")
+                    continue
     
     except Exception as e:
         logger.error(f"Error reading log file for hCaptcha errors: {e}")
 
-    # Default to 5 seconds if we can't determine the error
-    return 5, "unknown error"
+    # Default to 10 seconds if we can't determine the error
+    return 10, "unknown error"
 
 
 def get_unused_hme_id_specific_icloud(icloud_mail):
@@ -181,6 +164,40 @@ def wait_for_emails_available(icloud_mail):
             first_check = False
         
         time.sleep(NO_EMAIL_CHECK_INTERVAL)
+
+
+def check_captcha_service_issues():
+    """
+    Check the log file for critical CAPTCHA service issues.
+    Looks for:
+    1. "low score issue"
+    2. "Your response to the CAPTCHA appears to be invalid"
+    
+    These can span multiple lines in the log file.
+    
+    Returns:
+        True if critical issues detected, False otherwise
+    """
+    try:
+        # Read the last portion of the log file
+        with open(LOG_FILE, 'r', encoding='utf-8', errors='ignore') as f:
+            # Read the entire log file
+            content = f.read()
+        
+        # Check for the two critical error patterns
+        if "low score issue" in content.lower():
+            logger.critical("Detected 'low score issue' in recent logs - CAPTCHA service having issues")
+            return True
+        
+        if "Your response to the CAPTCHA appears to be invalid" in content:
+            logger.critical("Detected invalid CAPTCHA response in recent logs - CAPTCHA service having issues")
+            return True
+        
+        return False
+    
+    except Exception as e:
+        logger.error(f"Error checking log file for captcha issues: {e}")
+        return False
 
 
 def solve_Hcaptcha_with_retry():
@@ -374,6 +391,17 @@ def create_account_thread(icloud_mail, use_proxy=True, retries=MAX_RETRIES):
             logger.info(f"Account creation completed for email: {email_address}")
         except Exception as e:
             logger.error(f"Error in main: {str(e)}")
+            logger.info("Sleeping for 3 seconds before checking logs....")
+            time.sleep(3)
+            
+            # Check logs for critical captcha issues
+            if check_captcha_service_issues():
+                logger.critical("⚠️ CAPTCHA service is experiencing critical issues. Sleeping for 30 minutes...")
+                time.sleep(1800)  # 30 minutes
+            else:
+                logger.info("Sleeping for 60 seconds....")
+                time.sleep(60)
+            
             try:
                 session.close()
             except Exception:
@@ -582,6 +610,8 @@ def main():
         logger.info("Generator stopped by user")
     except Exception as e:
         logger.error(f"Fatal error in main: {e}")
+        logger.info("Sleeping for 60 seconds....")
+        time.sleep(60)
     finally:
         logger.info("=" * 60)
         logger.info("Steam Account Generator Stopped")
