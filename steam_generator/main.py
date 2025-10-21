@@ -209,11 +209,11 @@ def solve_Hcaptcha_with_retry():
         
         thread = threading.Thread(target=crack_thread, daemon=True)
         thread.start()
-        thread.join(timeout=30)  # Wait max 30 seconds
+        thread.join(timeout=50)  # Wait max 50 seconds
         
         # Check if thread is still alive (timeout occurred)
         if thread.is_alive():
-            logger.error("ERROR: hCaptcha solver thread timeout (exceeded 30 seconds)")
+            logger.error("ERROR: hCaptcha solver thread timeout (exceeded 50 seconds)")
             logger.info("INFO: Waiting 120 seconds before retrying...")
             time.sleep(120)
             continue
