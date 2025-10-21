@@ -1,6 +1,6 @@
 # Database Schema
 
-This document describes the complete structure of the Accounts-Generator SQLite database (`database.db`).
+This document describes the complete structure of the Accounts-Generator SQLite database (`C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\database\database.db`).
 
 ## Overview
 
@@ -12,7 +12,7 @@ The database is designed to manage:
 ### Database Configuration
 
 - **Type**: SQLite3
-- **Location**: `database/database.db`
+- **Location**: `C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\database\database.db`
 - **PRAGMA Settings**:
   - `foreign_keys = ON`: Foreign key constraints are enforced
   - `journal_mode = WAL`: Write-Ahead Logging enabled for better concurrency
