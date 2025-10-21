@@ -21,7 +21,7 @@ from database.db_utils import (
     get_active_icloud_accounts_with_emails
 )
 from utils.logger import get_custom_logger
-from gaurd.main import apply_steamguard_all
+from guard.main import apply_steamguard_all
 
 logger = get_custom_logger()
 
@@ -482,7 +482,7 @@ def main():
                     logger.warning(
                         "WARNING: No iCloud accounts found with available HideMyEmail addresses. "
                         "Please ensure the iCloud generator is running. "
-                        "Checking again in 10 seconds..."
+                        "Checking again in 30 seconds..."
                     )
                     
                     # Apply Steam Guard to any accounts that don't have it yet
@@ -493,7 +493,7 @@ def main():
                     except Exception as e:
                         logger.error(f"Failed to apply Steam Guard batch: {e}")
                     
-                    time.sleep(10)
+                    time.sleep(30)
                     continue
                 
                 # Submit tasks for each available iCloud account
