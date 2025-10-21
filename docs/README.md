@@ -1,4 +1,4 @@
-Version 1.0 reached.
+Version 1.1 reached.
 
 Continuous and automated icloud and steam generation has been setup. 
 
