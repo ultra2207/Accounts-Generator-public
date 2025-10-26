@@ -2,8 +2,14 @@ Version 1.1 reached.
 
 Continuous and automated icloud and steam generation has been setup. 
 
+
 Usage:
 cd ui && streamlit run main.py
 
-Syncing:
-To sync the new accounts to the main db in CaseFarm, please refer to the schema.md for database details. Note that all 3 tables should be synced to maintain foreign key relations.
+Roadmap:
+
+Version 1.2:
+Switch to https://voidsolver.tech/ when he makes a steam solver.
+
+Version 2.0:
+When the main scheduler in CaseFarm is hosted on Headscale, this scheduler will also be hosted there.

@@ -260,8 +260,7 @@ def solve_Hcaptcha_with_retry():
             referer="https://store.steampowered.com/join/",
         )
         
-        # Run crack() in a separate thread with 30-second timeout
-        response = [None]  # Use list to store response from thread
+        response = [None]
         
         def crack_thread():
             response[0] = cracker.crack()

@@ -7,11 +7,13 @@ requires-python = ">=3.13, <3.13.3"
 dependencies = [
     "aiohttp>=3.13.0",
     "beautifulsoup4>=4.14.2",
+    "camoufox>=0.4.11",
     "certifi>=2025.10.5",
     "click>=8.3.0",
     "fake-useragent>=2.2.0",
     "faker>=37.11.0",
     "flask>=3.1.2",
+    "hcaptcha-challenger>=0.18.13",
     "loguru>=0.7.3",
     "matplotlib>=3.10.7",
     "playwright>=1.55.0",

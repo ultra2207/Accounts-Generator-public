@@ -9,7 +9,6 @@ from utils.logger import get_custom_logger
 
 logger = get_custom_logger()
 
-
 def get_new_session_and_proxy(session_time=20, use_oxylab=False):
     session = requests.Session()
     
