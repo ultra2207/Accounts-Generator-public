@@ -72,9 +72,9 @@ def get_hcaptcha_error_wait_time():
                     log_time = datetime.strptime(datetime_str, "%Y-%m-%d %H:%M:%S")
                     current_time = datetime.now()
                     time_diff = current_time - log_time
-                    
-                    # Wait time = 15 minutes - age of the error
-                    max_wait = timedelta(minutes=15)
+
+                    # Wait time = 60 minutes - age of the error
+                    max_wait = timedelta(minutes=60)
                     remaining_wait = max(0, (max_wait - time_diff).total_seconds())
                     
                     if remaining_wait > 0:

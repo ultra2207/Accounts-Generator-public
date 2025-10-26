@@ -455,7 +455,7 @@ class MultiThreadedGenerator:
                             status_lines.append(f"Thread {thread.thread_id} ({thread.icloud_mail}): {thread.current_status}")
                     
                     if status_lines:
-                        logger.info("Status Update:")
+                        logger.info("iCloud Generator Status Update:")
                         for line in status_lines:
                             logger.info(f"  {line}")
                 
