@@ -2,10 +2,10 @@ import random
 import time
 import sqlite3
 import asyncio
-import threading
 from concurrent.futures import ThreadPoolExecutor
 from bs4 import BeautifulSoup
 import sys
+import requests
 sys.path.insert(0, r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator")
 from utils.utils import (
     get_new_session_and_proxy, get_headers, generate_random_account_name,
@@ -13,7 +13,6 @@ from utils.utils import (
     check_account_name_availability, check_password_availability
 )
 from utils.icloud_email_utils import icloud_verify_email_url
-from pynocaptcha import HcaptchaCracker
 from fake_useragent import UserAgent
 from database.db_utils import (
     update_email_used_status,
@@ -22,6 +21,7 @@ from database.db_utils import (
     get_active_icloud_accounts_with_emails
 )
 from utils.logger import get_custom_logger
+import utils.farm_region_updater as farm_region_updater
 from guard.main import apply_steamguard_all
 
 logger = get_custom_logger()
@@ -37,11 +37,19 @@ SOLVER_DOWN_RETRY_INTERVAL = 300  # 5 minutes
 NO_EMAIL_CHECK_INTERVAL = 10  # Check for emails every 10 seconds
 MAX_RETRIES = 3
 
+# OnyxSolver configuration
+ONYX_BASE_URL = "https://onyxsolver.io"
+ONYX_API_KEY = "onyx_ada025903cb44b5093b1154b7e94c4a7"
+STEAM_HCAPTCHA_SITEKEY = "e18a349a-46c2-46a0-87a8-74be79345c92"
+ONYX_POLL_INTERVAL_SECONDS = 3
+ONYX_TASK_TIMEOUT_SECONDS = 180
+_onyx_balance_logged = False
+
 
 def get_hcaptcha_error_wait_time():
     """
-    Read the most recent hCaptcha error from the log file and determine the wait time.
-    Searches from latest logs backwards and returns the first error found.
+    Read recent hCaptcha solver errors from the log file and determine the wait time.
+    Scans recent log lines, parses timestamps, and picks the newest matching error.
     For time-based errors:
     - "Your response to the CAPTCHA appears to be invalid": (15 minutes - age)
     - "low score issue": (15 minutes - age)
@@ -54,61 +62,65 @@ def get_hcaptcha_error_wait_time():
         
         with open(LOG_FILE, 'r', encoding='utf-8', errors='ignore') as f:
             lines = f.readlines()
-        
-        # Search backwards from the end for error patterns
-        for line in reversed(lines):
-            line_lower = line.lower()
-            
-            # Check for request error first
-            if 'request error' in line_lower:
-                logger.info("Detected 'request error' in logs - Waiting 10 seconds...")
-                return 10, "request error"
-            
-            # Check for time-based errors (low score issue)
-            if 'low score' in line_lower:
-                try:
-                    # Extract datetime from the line
-                    datetime_str = line[:19]
-                    log_time = datetime.strptime(datetime_str, "%Y-%m-%d %H:%M:%S")
-                    current_time = datetime.now()
-                    time_diff = current_time - log_time
 
-                    # Wait time = 60 minutes - age of the error
-                    max_wait = timedelta(minutes=60)
-                    remaining_wait = max(0, (max_wait - time_diff).total_seconds())
-                    
-                    if remaining_wait > 0:
-                        logger.info(f"Detected 'low score issue' from {time_diff} ago - Waiting {int(remaining_wait)} seconds...")
-                        return int(remaining_wait), "low score"
-                    else:
-                        logger.info("Low score issue is older than 15 mins - Waiting 10 seconds...")
-                        return 10, "low score (old)"
-                except Exception as parse_error:
-                    logger.debug(f"Error parsing low score error: {parse_error}")
-                    continue
-            
-            # Check for invalid CAPTCHA response (special handling with time-based wait)
-            if "appears to be invalid" in line:
-                try:
-                    # Extract datetime from the line
-                    datetime_str = line[:19]
-                    log_time = datetime.strptime(datetime_str, "%Y-%m-%d %H:%M:%S")
-                    current_time = datetime.now()
-                    time_diff = current_time - log_time
-                    
-                    # Wait time = 15 minutes - age of the error
-                    max_wait = timedelta(minutes=15)
-                    remaining_wait = max(0, (max_wait - time_diff).total_seconds())
-                    
-                    if remaining_wait > 0:
-                        logger.info(f"Detected invalid CAPTCHA response from {time_diff} ago - Waiting {int(remaining_wait)} seconds...")
-                        return int(remaining_wait), "invalid captcha"
-                    else:
-                        logger.info("Invalid CAPTCHA error is older than 15 mins - Waiting 10 seconds...")
-                        return 10, "invalid captcha (old)"
-                except Exception as parse_error:
-                    logger.debug(f"Error parsing invalid CAPTCHA error: {parse_error}")
-                    continue
+        # Only inspect a bounded tail so old errors do not dominate retries.
+        candidate_errors = []
+        for line in lines[-250:]:
+            if len(line) < 19:
+                continue
+
+            try:
+                log_time = datetime.strptime(line[:19], "%Y-%m-%d %H:%M:%S")
+            except Exception:
+                continue
+
+            line_lower = line.lower()
+
+            if 'request error' in line_lower:
+                candidate_errors.append((log_time, 'request error', line))
+
+            if 'low score' in line_lower:
+                candidate_errors.append((log_time, 'low score', line))
+
+            if 'appears to be invalid' in line_lower:
+                candidate_errors.append((log_time, 'invalid captcha', line))
+
+            if 'nocaptcha.io/user/package' in line_lower:
+                candidate_errors.append((log_time, 'nocaptcha package', line))
+
+            if 'insufficient' in line_lower and ('balance' in line_lower or 'quota' in line_lower or 'credit' in line_lower):
+                candidate_errors.append((log_time, 'nocaptcha package', line))
+
+        if candidate_errors:
+            latest_time, latest_type, _ = max(candidate_errors, key=lambda x: x[0])
+            current_time = datetime.now()
+            time_diff = current_time - latest_time
+
+            if latest_type == 'request error':
+                logger.info("Detected 'request error' in logs - Waiting 10 seconds...")
+                return 10, 'request error'
+
+            if latest_type == 'low score':
+                max_wait = timedelta(minutes=60)
+                remaining_wait = max(0, (max_wait - time_diff).total_seconds())
+                if remaining_wait > 0:
+                    logger.info(f"Detected 'low score issue' from {time_diff} ago - Waiting {int(remaining_wait)} seconds...")
+                    return int(remaining_wait), 'low score'
+                logger.info("Low score issue is older than 60 mins - Waiting 10 seconds...")
+                return 10, 'low score (old)'
+
+            if latest_type == 'invalid captcha':
+                max_wait = timedelta(minutes=15)
+                remaining_wait = max(0, (max_wait - time_diff).total_seconds())
+                if remaining_wait > 0:
+                    logger.info(f"Detected invalid CAPTCHA response from {time_diff} ago - Waiting {int(remaining_wait)} seconds...")
+                    return int(remaining_wait), 'invalid captcha'
+                logger.info("Invalid CAPTCHA error is older than 15 mins - Waiting 10 seconds...")
+                return 10, 'invalid captcha (old)'
+
+            if latest_type == 'nocaptcha package':
+                logger.error("Detected NoCaptcha package/quota issue in logs. Top up package or fix token.")
+                return 300, 'nocaptcha package'
         
         # Default to 10 seconds if we can't determine the error
         logger.info("Unable to determine specific error from logs - Waiting 10 seconds...")
@@ -229,7 +241,8 @@ def check_captcha_service_issues():
                         logger.critical(f"Detected {error_type} from {time_diff} ago - CAPTCHA service having issues")
                         return True
                     else:
-                        logger.info(f"{error_type.capitalize()} found but it's {time_diff} old (older than 15 mins) - ignoring")
+                        issue_name = (error_type or "captcha issue").capitalize()
+                        logger.info(f"{issue_name} found but it's {time_diff} old (older than 15 mins) - ignoring")
                         return False
                 except Exception as parse_error:
                     logger.debug(f"Error parsing datetime from line: {parse_error}")
@@ -242,84 +255,215 @@ def check_captcha_service_issues():
         return False
 
 
-def solve_Hcaptcha_with_retry():
-    """
-    Solve hCaptcha with retry logic. If solver service is down, wait and retry.
-    Runs crack() in a separate thread with a 30-second timeout.
-    If timeout occurs, waits 120 seconds and retries.
-    
-    Returns:
-        The hCaptcha response string, or None if failed after retries
-    """
-    while True:
-        cracker = HcaptchaCracker(
-            show_ad=False,
-            debug=True,
-            user_token="e39753d8-331c-47c3-8ab9-baa984da2aac",
-            sitekey="e18a349a-46c2-46a0-87a8-74be79345c92",
-            referer="https://store.steampowered.com/join/",
+# Controls how hCaptcha is solved.
+# - "manual": opens a browser window and waits for a human to solve the hCaptcha.
+# - "onyx": uses OnyxSolver with internal proxies (ProxyLess mode).
+CAPTCHA_MODE = "onyx"  # Change to "manual" to use manual browser solving.
+
+
+def _normalize_proxy_for_onyx(proxy_url):
+    """Convert full proxy URL into Onyx format: user:pass@host:port."""
+    if not proxy_url:
+        return None
+
+    cleaned = proxy_url.strip()
+    if cleaned.startswith("http://"):
+        cleaned = cleaned[len("http://"):]
+    elif cleaned.startswith("https://"):
+        cleaned = cleaned[len("https://"):]
+    return cleaned.rstrip("/")
+
+
+def onyx_get_balance_once():
+    """Fetch and log Onyx account balance once per process startup."""
+    global _onyx_balance_logged
+    if _onyx_balance_logged:
+        return
+
+    try:
+        response = requests.post(
+            f"{ONYX_BASE_URL}/api/getBalance",
+            json={"clientKey": ONYX_API_KEY},
+            timeout=20,
         )
-        
-        response = [None]
-        
-        def crack_thread():
-            response[0] = cracker.crack()
-        
-        thread = threading.Thread(target=crack_thread, daemon=True)
-        thread.start()
-        thread.join(timeout=50)  # Wait max 50 seconds
-        
-        # Check if thread is still alive (timeout occurred)
-        if thread.is_alive():
-            logger.error("ERROR: hCaptcha solver thread timeout (exceeded 50 seconds)")
-            logger.info("INFO: Waiting 120 seconds before retrying...")
-            time.sleep(120)
-            continue
-        
-        # Thread completed, check the response
-        response = response[0]
-        
-        if response is None:
-            # Read the log file to determine the appropriate wait time
-            wait_time, error_type = get_hcaptcha_error_wait_time()
-            logger.error(f"ERROR: hCaptcha solver returned None - Error type: {error_type}")
-            logger.info(f"INFO: Waiting {wait_time} seconds before retrying...")
-            time.sleep(wait_time)
-            continue
-        
-        # Check if response is a dictionary with error information
-        if isinstance(response, dict):
-            if "en_msg" in response:
-                en_msg = response.get("en_msg", "")
-                
-                # If request error, wait 5 seconds
-                if en_msg == "request error":
-                    logger.error(f"ERROR: hCaptcha solver request error: {response}")
-                    logger.info("INFO: Waiting 5 seconds before retrying...")
-                    time.sleep(5)
+        payload = response.json()
+        if payload.get("errorId") == 0:
+            logger.info(f"Onyx balance: ${payload.get('balance', 0):.4f}")
+        else:
+            logger.warning(f"Unable to fetch Onyx balance: {payload}")
+    except Exception as e:
+        logger.warning(f"Failed to fetch Onyx balance: {e}")
+    finally:
+        _onyx_balance_logged = True
+
+
+def onyx_create_task():
+    """Create an Onyx hCaptcha task using ProxyLess mode (OnyxSolver's internal proxies)."""
+    payload = {
+        "clientKey": ONYX_API_KEY,
+        "task": {
+            "type": "PopularCaptchaTaskProxyless",
+            "websiteURL": "https://store.steampowered.com/join/",
+            "websiteKey": STEAM_HCAPTCHA_SITEKEY,
+        },
+    }
+    response = requests.post(f"{ONYX_BASE_URL}/api/createTask", json=payload, timeout=30)
+    result = response.json()
+    if result.get("errorId") != 0:
+        raise Exception(f"Onyx createTask failed: {result.get('errorDescription', result)}")
+    if not result.get("taskId"):
+        raise Exception(f"Onyx createTask missing taskId: {result}")
+    return result["taskId"]
+
+
+def onyx_get_task_result(task_id):
+    """Poll Onyx until task result is ready or timeout is hit."""
+    start = time.time()
+    while time.time() - start < ONYX_TASK_TIMEOUT_SECONDS:
+        response = requests.post(
+            f"{ONYX_BASE_URL}/api/getTaskResult",
+            json={"clientKey": ONYX_API_KEY, "taskId": task_id},
+            timeout=30,
+        )
+        result = response.json()
+
+        if result.get("status") == "ready":
+            solution = result.get("solution") or {}
+            token = solution.get("gRecaptchaResponse")
+            if not token:
+                raise Exception(f"Onyx task ready without token: {result}")
+            return {
+                "token": token,
+                "userAgent": solution.get("userAgent"),
+                "cost": solution.get("cost"),
+            }
+
+        if result.get("errorId") not in (None, 0):
+            raise Exception(f"Onyx getTaskResult failed: {result.get('errorDescription', result)}")
+
+        time.sleep(ONYX_POLL_INTERVAL_SECONDS)
+
+    raise Exception("Timeout waiting for Onyx captcha solution")
+
+
+def onyx_report_task_result(task_id, result):
+    """Report whether the solved captcha token worked."""
+    if not task_id:
+        return
+    if result not in ("success", "invalid"):
+        return
+
+    try:
+        response = requests.post(
+            f"{ONYX_BASE_URL}/api/reportTaskResult",
+            json={
+                "clientKey": ONYX_API_KEY,
+                "taskId": task_id,
+                "result": result,
+            },
+            timeout=20,
+        )
+        payload = response.json()
+        if payload.get("errorId") != 0:
+            logger.warning(f"Onyx reportTaskResult non-zero response: {payload}")
+    except Exception as e:
+        logger.warning(f"Onyx reportTaskResult failed: {e}")
+
+
+def solve_Hcaptcha_manual(session=None, cookie_str=None, useragent=None, timeout=300):
+    """Open a browser window and wait for the user to manually solve the hCaptcha.
+
+    Returns:
+        The hCaptcha response token (string).
+
+    Notes:
+        - This method uses Playwright and launches a visible browser window.
+        - It polls the page for the hCaptcha response token in the standard
+          textarea[name="h-captcha-response"].
+    """
+
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        logger.error("Playwright is not installed. Please install playwright to use manual CAPTCHA mode.")
+        raise
+
+    logger.info("Opening browser window for manual hCaptcha solve. Please complete the hCaptcha in the opened window.")
+
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=False)
+        context_kwargs = {}
+        if useragent:
+            context_kwargs["user_agent"] = useragent
+
+        context = browser.new_context(**context_kwargs)
+
+        # Apply cookies from the requests session so the browser context matches.
+        if cookie_str:
+            cookies = []
+            for kv in cookie_str.split(";"):
+                kv = kv.strip()
+                if not kv or "=" not in kv:
                     continue
-                
-                # If low score issue, wait 600 seconds (10 minutes)
-                elif "low score" in en_msg.lower() or "score" in en_msg.lower():
-                    logger.error(f"ERROR: hCaptcha solver low score issue: {response}")
-                    logger.info("INFO: Waiting 600 seconds (10 minutes) before retrying...")
-                    time.sleep(600)
-                    continue
-                
-                # For any other error, wait 120 seconds
-                else:
-                    logger.error(f"ERROR: hCaptcha solver error: {response}")
-                    logger.info("INFO: Waiting 120 seconds before retrying...")
-                    time.sleep(120)
-                    continue
-        
-        if "generated_pass_UUID" not in response:
-            logger.error(f"ERROR: No generated_pass_UUID in response: {response}")
-            logger.info("INFO: Waiting 120 seconds before retrying...")
-            time.sleep(120)
-            continue
-        
-        return response["generated_pass_UUID"]
+                name, value = kv.split("=", 1)
+                cookies.append({
+                    "name": name,
+                    "value": value,
+                    "domain": ".store.steampowered.com",
+                    "path": "/",
+                })
+            if cookies:
+                context.add_cookies(cookies)
+
+        page = context.new_page()
+        page.goto("https://store.steampowered.com/join/?snr=1_60_4__62", wait_until="networkidle")
+
+        start = time.time()
+        while True:
+            if time.time() - start > timeout:
+                raise Exception("Manual hCaptcha solve timed out")
+
+            try:
+                token = page.evaluate(
+                    "(() => { const t = document.querySelector('textarea[name=\"h-captcha-response\"]'); return t ? t.value : ''; })()"
+                )
+                if token and len(token) > 20:
+                    logger.info("Detected hCaptcha response token (manual solve complete).")
+                    return token
+            except Exception:
+                pass
+
+            time.sleep(1)
+
+
+def solve_Hcaptcha_onyx_with_retry():
+    """Solve hCaptcha using OnyxSolver ProxyLess mode (internal proxies) with retries."""
+    while True:
+        try:
+            task_id = onyx_create_task()
+            solution = onyx_get_task_result(task_id)
+            logger.info(f"Onyx solve complete. Task: {task_id}, cost: {solution.get('cost', 'N/A')}")
+            return {
+                "token": solution["token"],
+                "task_id": task_id,
+                "solver_useragent": solution.get("userAgent"),
+            }
+        except Exception as e:
+            logger.error(f"Onyx solver error: {e}")
+            logger.info("Retrying Onyx solve in 10 seconds...")
+            time.sleep(10)
+
+
+def solve_Hcaptcha_with_retry(session=None, cookie_str=None, useragent=None, proxy_url=None):
+    """Solve hCaptcha using the configured mode."""
+    if CAPTCHA_MODE == "manual":
+        token = solve_Hcaptcha_manual(session=session, cookie_str=cookie_str, useragent=useragent)
+        return {
+            "token": token,
+            "task_id": None,
+            "solver_useragent": useragent,
+        }
+    return solve_Hcaptcha_onyx_with_retry()
 
 
 def create_account_thread(icloud_mail, use_proxy=True, retries=MAX_RETRIES):
@@ -340,9 +484,16 @@ def create_account_thread(icloud_mail, use_proxy=True, retries=MAX_RETRIES):
         
         ua = UserAgent()
         useragent = ua.random
+        session = None
         
-        try:           
-            session, proxy_url = get_new_session_and_proxy()
+        try:
+            if CAPTCHA_MODE == "manual":
+                # In manual mode, don't use the proxy during the captcha flow.
+                # Proxies can invalidate the hCaptcha token if the solve happens from a different IP.
+                session = requests.Session()
+                proxy_url = None
+            else:
+                session, proxy_url = get_new_session_and_proxy()
 
             headers = get_headers(useragent)
             url = "https://store.steampowered.com/join/"
@@ -353,6 +504,7 @@ def create_account_thread(icloud_mail, use_proxy=True, retries=MAX_RETRIES):
             max_retries = 3
             retry_count = 0
             init_id = None
+            response = None
             while retry_count < max_retries:
                 try:
                     response = session.get(url, headers=headers, params=params)
@@ -368,10 +520,17 @@ def create_account_thread(icloud_mail, use_proxy=True, retries=MAX_RETRIES):
                     logger.error(f"Failed to open login page: {str(e)}")
                     retry_count += 1
                     if retry_count < max_retries:
-                        session, proxy_url = get_new_session_and_proxy()
-                        logger.info("Switching IP and retrying")
+                        if CAPTCHA_MODE == "manual":
+                            logger.info("Retrying login page request (manual mode, no proxy)")
+                        else:
+                            session, proxy_url = get_new_session_and_proxy()
+                            logger.info("Switching IP and retrying")
                     else:
                         raise Exception("Get init_id failed.")
+
+            if response is None:
+                raise Exception("Get init_id failed: empty response")
+
             cookies = response.cookies.get_dict()
             cookie_str = '; '.join([f"{k}={v}" for k, v in cookies.items()])
             logger.trace(f"Cookies: {cookie_str}")
@@ -386,10 +545,23 @@ def create_account_thread(icloud_mail, use_proxy=True, retries=MAX_RETRIES):
             response_json = response.json()
             logger.trace(f'Refresh Captcha Response: {response_json}')
             gid = response_json['gid']
-            HcaptchaResponse = solve_Hcaptcha_with_retry()
-            logger.info(f'HcaptchaResponse: {HcaptchaResponse[:20]}')
+            solve_result = solve_Hcaptcha_with_retry(
+                session=session,
+                cookie_str=cookie_str,
+                useragent=useragent,
+                proxy_url=proxy_url,
+            )
+            HcaptchaResponse = solve_result.get("token")
+            solver_task_id = solve_result.get("task_id")
+            solver_useragent = solve_result.get("solver_useragent")
             if not HcaptchaResponse:
                 raise Exception("Failed to solve hCaptcha - returned None")
+            logger.info(f'HcaptchaResponse: {HcaptchaResponse[:20]}')
+
+            # Use solver UA to avoid token/user-agent mismatch when provided by Onyx.
+            if solver_useragent:
+                useragent = solver_useragent
+
             headers = get_headers(useragent, cookie_str)
             url = "https://store.steampowered.com/join/ajaxverifyemail"
             data = {
@@ -412,6 +584,8 @@ def create_account_thread(icloud_mail, use_proxy=True, retries=MAX_RETRIES):
                 raise Exception(f"Invalid JSON response from email verification endpoint: {e}")
             
             if response_json['success'] == 1:
+                if CAPTCHA_MODE == "onyx":
+                    onyx_report_task_result(solver_task_id, "success")
                 sessionid = response_json['sessionid']
                 logger.info(f"Session ID: {sessionid}")
                 update_email_used_status(email_address, True)
@@ -425,6 +599,8 @@ def create_account_thread(icloud_mail, use_proxy=True, retries=MAX_RETRIES):
                         time.sleep(5)
                         ajax_retry_count += 1
             else:
+                if CAPTCHA_MODE == "onyx":
+                    onyx_report_task_result(solver_task_id, "invalid")
                 logger.error(response.text)
                 raise Exception("Captcha verification failed")
             logger.debug(response.text)
@@ -444,7 +620,8 @@ def create_account_thread(icloud_mail, use_proxy=True, retries=MAX_RETRIES):
                 time.sleep(60)
             
             try:
-                session.close()
+                if session:
+                    session.close()
             except Exception:
                 pass
             logger.warning(f"Failed to create account for email {email_address}. Fetching new email from iCloud {icloud_mail}...")
@@ -593,6 +770,15 @@ def main():
     logger.info("=" * 60)
     logger.info("Steam Account Generator Started")
     logger.info("=" * 60)
+
+    logger.info("Refreshing cheapest farm region before starting worker threads...")
+    try:
+        farm_region_updater.update_cheapest_farm_region()
+    except Exception as e:
+        logger.error(f"Failed to refresh cheapest farm region: {e}")
+
+    if CAPTCHA_MODE == "onyx":
+        onyx_get_balance_once()
     
     try:
         with ThreadPoolExecutor(max_workers=executor_num) as executor:

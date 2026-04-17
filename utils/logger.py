@@ -34,7 +34,11 @@ current_logging_context: ContextVar[Optional[str]] = ContextVar(
 # Function to calculate padding needed for right alignment
 def format_with_padding(record: Dict[str, Any]) -> Dict[str, Any]:
     # Get terminal width for right-aligning file info
-    terminal_width: int = os.get_terminal_size().columns
+    try:
+        terminal_width: int = os.get_terminal_size().columns
+    except OSError:
+        # Fallback when stdout is not connected to a terminal (e.g., in Streamlit)
+        terminal_width = 80
     # Use file.name instead of name for __main__
     module_name: str = (
         record["file"].name if record["name"] == "__main__" else record["name"]

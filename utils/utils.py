@@ -1,13 +1,52 @@
 import random
 import string
+import json
+from functools import lru_cache
+from pathlib import Path
 import requests
 import sys
 sys.path.insert(0, r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator")
 
+import pycountry
 from faker import Faker
 from utils.logger import get_custom_logger
 
 logger = get_custom_logger()
+
+ROOT_DIR = Path(__file__).resolve().parents[1]
+CHEAPEST_REGION_FILE = ROOT_DIR / "cheapest_farm_region.json"
+
+
+@lru_cache(maxsize=1)
+def get_cheapest_farm_country_code():
+    """Resolve ISO2 country code from root cheapest_farm_region.json."""
+    with open(CHEAPEST_REGION_FILE, "r", encoding="utf-8") as f:
+        payload = json.load(f)
+
+    country_raw = str(payload.get("country", "")).strip()
+    if not country_raw:
+        raise ValueError(
+            f"Missing 'country' in {CHEAPEST_REGION_FILE}."
+        )
+
+    # Allow direct ISO2 values in json (e.g., RU, ID).
+    if len(country_raw) == 2 and country_raw.isalpha():
+        return country_raw.upper()
+
+    alias_map = {
+        "russia": "RU",
+        "russian federation": "RU",
+    }
+    alias_hit = alias_map.get(country_raw.lower())
+    if alias_hit:
+        return alias_hit
+
+    try:
+        return pycountry.countries.lookup(country_raw).alpha_2
+    except LookupError as exc:
+        raise ValueError(
+            f"Unable to resolve ISO2 code for country '{country_raw}' from {CHEAPEST_REGION_FILE}."
+        ) from exc
 
 def get_new_session_and_proxy(session_time=20, use_oxylab=False):
     session = requests.Session()
@@ -28,15 +67,20 @@ def get_new_session_and_proxy(session_time=20, use_oxylab=False):
         })
     else:
         # Use Suborbit proxy (original)
+        country_code = get_cheapest_farm_country_code()
         proxy_ip_base = (
-            "http://ultra2207_pool-custom_type-high_session-{session_id}_sesstime-{session_time}:Riya1588789@proxy.suborbit.al:1337"
+            "http://ultra2207_pool-custom_type-high_country-{country_code}_session-{session_id}_sesstime-{session_time}:Riya1588789@proxy.suborbit.al:1337"
         )
 
         # Generate a random session ID (16-character hex string)
         session_id = ''.join(random.choices(string.hexdigits[:16], k=16))
 
         # Format the proxy URL with the new session ID and session time
-        proxy_url = proxy_ip_base.format(session_id=session_id, session_time=session_time)
+        proxy_url = proxy_ip_base.format(
+            country_code=country_code,
+            session_id=session_id,
+            session_time=session_time
+        )
         
         proxies = {
             "http": proxy_url,

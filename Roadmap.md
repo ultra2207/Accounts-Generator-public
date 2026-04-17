@@ -1,0 +1,1 @@
+1. When onyx solver balance gets low, test out mydisct solver (much cheaper)
