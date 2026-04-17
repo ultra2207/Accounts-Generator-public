@@ -1,9 +1,9 @@
 [project]
-name = "accounts-generator"
+name = "Accounts-Generator"
 version = "1.2.0"
-description = "Add your description here"
+description = "Fully Automated headless Steam Account genenration using icloud mails."
 readme = "README.md"
-requires-python = ">=3.13, <3.13.3"
+requires-python = ">=3.14"
 dependencies = [
     "aiohttp>=3.13.0",
     "beautifulsoup4>=4.14.2",
@@ -22,7 +22,6 @@ dependencies = [
     "pydantic>=2.12.3",
     "pycountry>=24.6.1",
     "pygetwindow>=0.0.9",
-    "pynocaptcha>=3.0.3",
     "pysocks>=1.7.1",
     "python-dotenv>=1.0.0",
     "requests>=2.32.5",

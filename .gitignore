@@ -4,3 +4,4 @@ utils/logs/
 # SQLite WAL mode files
 *.db-wal
 *.db-shm
+uv.*
