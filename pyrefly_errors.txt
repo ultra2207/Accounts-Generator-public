@@ -1,0 +1,251 @@
+ERROR Expected a type form, got instance of `(obj: object, /) -> TypeIs[(...) -> object]` [not-a-type]
+  --> guard\main.py:17:29
+   |
+17 | progress_callback: Optional[callable] = None
+   |                             ^^^^^^^^
+   |
+ERROR Expected a type form, got instance of `(obj: object, /) -> TypeIs[(...) -> object]` [not-a-type]
+  --> guard\main.py:20:37
+   |
+20 | def set_progress_callback(callback: callable) -> None:
+   |                                     ^^^^^^^^
+   |
+ERROR Argument `Any | None` is not assignable to parameter `account_name` with type `str` in function `steamguard.mobile.SteamMobile.__init__` [bad-argument-type]
+  --> guard\main.py:72:47
+   |
+72 |             mobile: SteamMobile = SteamMobile(steam_username, steam_password)
+   |                                               ^^^^^^^^^^^^^^
+   |
+ERROR Argument `Any | None` is not assignable to parameter `password` with type `str` in function `steamguard.mobile.SteamMobile.__init__` [bad-argument-type]
+  --> guard\main.py:72:63
+   |
+72 |             mobile: SteamMobile = SteamMobile(steam_username, steam_password)
+   |                                                               ^^^^^^^^^^^^^^
+   |
+ERROR `str | Any | None` is not assignable to `str` [bad-assignment]
+  --> guard\main.py:85:36
+   |
+85 |                 mobile_code: str = get_2fa_code_steamguard(email_id, is_confirm_code=False)
+   |                              ---   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |                              |
+   |                              declared type
+   |
+ERROR `str | Any | None` is not assignable to `str` [bad-assignment]
+   --> guard\main.py:110:39
+    |
+110 |             email_code_confirm: str = get_2fa_code_steamguard(email_id, is_confirm_code=True)
+    |                                 ---   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |                                 |
+    |                                 declared type
+    |
+ERROR `steam_username` is uninitialized [unbound-name]
+   --> guard\main.py:150:45
+    |
+150 |                 f"Error processing account {steam_username if 'steam_username' in locals() else 'unknown'}: {e}"
+    |                                             ^^^^^^^^^^^^^^
+    |
+ERROR Cannot find module `main` [missing-import]
+ --> icloud_generator\hidemyemail_generator\cli.py:6:1
+  |
+6 | from main import generate
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  Did you mean `email`?
+  Looked in these locations (from default config for project root marked by `C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\pyproject.toml`):
+  Import root (inferred from project layout): "C:\\Users\\Sivasai\\Documents\\GitHub\\Accounts-Generator"
+  Site package path queried from interpreter: ["C:\\Users\\Sivasai\\AppData\\Roaming\\uv\\python\\cpython-3.14.2-windows-x86_64-none\\DLLs", "C:\\Users\\Sivasai\\AppData\\Roaming\\uv\\python\\cpython-3.14.2-windows-x86_64-none", "C:\\Users\\Sivasai\\Documents\\GitHub\\Accounts-Generator\\.venv", "C:\\Users\\Sivasai\\Documents\\GitHub\\Accounts-Generator\\.venv\\Lib\\site-packages"]
+ERROR Cannot find module `main` [missing-import]
+ --> icloud_generator\hidemyemail_generator\cli.py:7:1
+  |
+7 | from main import list
+  | ^^^^^^^^^^^^^^^^^^^^^
+  |
+  Did you mean `email`?
+  Looked in these locations (from default config for project root marked by `C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\pyproject.toml`):
+  Import root (inferred from project layout): "C:\\Users\\Sivasai\\Documents\\GitHub\\Accounts-Generator"
+  Site package path queried from interpreter: ["C:\\Users\\Sivasai\\AppData\\Roaming\\uv\\python\\cpython-3.14.2-windows-x86_64-none\\DLLs", "C:\\Users\\Sivasai\\AppData\\Roaming\\uv\\python\\cpython-3.14.2-windows-x86_64-none", "C:\\Users\\Sivasai\\Documents\\GitHub\\Accounts-Generator\\.venv", "C:\\Users\\Sivasai\\Documents\\GitHub\\Accounts-Generator\\.venv\\Lib\\site-packages"]
+ERROR Cannot find module `sidebar` [missing-import]
+ --> ui\main.py:9:1
+  |
+9 | from sidebar import render_sidebar
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  Looked in these locations (from default config for project root marked by `C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\pyproject.toml`):
+  Import root (inferred from project layout): "C:\\Users\\Sivasai\\Documents\\GitHub\\Accounts-Generator"
+  Site package path queried from interpreter: ["C:\\Users\\Sivasai\\AppData\\Roaming\\uv\\python\\cpython-3.14.2-windows-x86_64-none\\DLLs", "C:\\Users\\Sivasai\\AppData\\Roaming\\uv\\python\\cpython-3.14.2-windows-x86_64-none", "C:\\Users\\Sivasai\\Documents\\GitHub\\Accounts-Generator\\.venv", "C:\\Users\\Sivasai\\Documents\\GitHub\\Accounts-Generator\\.venv\\Lib\\site-packages"]
+ERROR Cannot find module `sidebar` [missing-import]
+  --> ui\pages\1_iCloud_Generator.py:22:1
+   |
+22 | from sidebar import render_sidebar
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+  Looked in these locations (from default config for project root marked by `C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\pyproject.toml`):
+  Import root (inferred from project layout): "C:\\Users\\Sivasai\\Documents\\GitHub\\Accounts-Generator"
+  Site package path queried from interpreter: ["C:\\Users\\Sivasai\\AppData\\Roaming\\uv\\python\\cpython-3.14.2-windows-x86_64-none\\DLLs", "C:\\Users\\Sivasai\\AppData\\Roaming\\uv\\python\\cpython-3.14.2-windows-x86_64-none", "C:\\Users\\Sivasai\\Documents\\GitHub\\Accounts-Generator\\.venv", "C:\\Users\\Sivasai\\Documents\\GitHub\\Accounts-Generator\\.venv\\Lib\\site-packages"]
+ERROR Cannot find module `state_manager` [missing-import]
+  --> ui\pages\1_iCloud_Generator.py:23:1
+   |
+23 | from state_manager import GeneratorType, GeneratorStatus, get_generator_status, set_generator_status, set_generator_start_time
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+  Looked in these locations (from default config for project root marked by `C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\pyproject.toml`):
+  Import root (inferred from project layout): "C:\\Users\\Sivasai\\Documents\\GitHub\\Accounts-Generator"
+  Site package path queried from interpreter: ["C:\\Users\\Sivasai\\AppData\\Roaming\\uv\\python\\cpython-3.14.2-windows-x86_64-none\\DLLs", "C:\\Users\\Sivasai\\AppData\\Roaming\\uv\\python\\cpython-3.14.2-windows-x86_64-none", "C:\\Users\\Sivasai\\Documents\\GitHub\\Accounts-Generator\\.venv", "C:\\Users\\Sivasai\\Documents\\GitHub\\Accounts-Generator\\.venv\\Lib\\site-packages"]
+ERROR Returned type `None` is not assignable to declared return type `datetime` [bad-return]
+   --> ui\pages\1_iCloud_Generator.py:100:16
+    |
+100 |         return None
+    |                ^^^^
+    |
+   ::: ui\pages\1_iCloud_Generator.py:85:51
+    |
+ 85 | def get_last_generation_time(icloud_mail: str) -> datetime:
+    |                                                   -------- declared return type
+    |
+ERROR Returned type `None` is not assignable to declared return type `datetime` [bad-return]
+   --> ui\pages\1_iCloud_Generator.py:102:16
+    |
+102 |         return None
+    |                ^^^^
+    |
+   ::: ui\pages\1_iCloud_Generator.py:85:51
+    |
+ 85 | def get_last_generation_time(icloud_mail: str) -> datetime:
+    |                                                   -------- declared return type
+    |
+ERROR Cannot find module `sidebar` [missing-import]
+  --> ui\pages\2_Steam_Generator.py:14:1
+   |
+14 | from sidebar import render_sidebar
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+  Looked in these locations (from default config for project root marked by `C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\pyproject.toml`):
+  Import root (inferred from project layout): "C:\\Users\\Sivasai\\Documents\\GitHub\\Accounts-Generator"
+  Site package path queried from interpreter: ["C:\\Users\\Sivasai\\AppData\\Roaming\\uv\\python\\cpython-3.14.2-windows-x86_64-none\\DLLs", "C:\\Users\\Sivasai\\AppData\\Roaming\\uv\\python\\cpython-3.14.2-windows-x86_64-none", "C:\\Users\\Sivasai\\Documents\\GitHub\\Accounts-Generator\\.venv", "C:\\Users\\Sivasai\\Documents\\GitHub\\Accounts-Generator\\.venv\\Lib\\site-packages"]
+ERROR Cannot find module `state_manager` [missing-import]
+  --> ui\pages\2_Steam_Generator.py:15:1
+   |
+15 | from state_manager import GeneratorType, GeneratorStatus, get_generator_status, set_generator_status, set_generator_start_time
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+  Looked in these locations (from default config for project root marked by `C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\pyproject.toml`):
+  Import root (inferred from project layout): "C:\\Users\\Sivasai\\Documents\\GitHub\\Accounts-Generator"
+  Site package path queried from interpreter: ["C:\\Users\\Sivasai\\AppData\\Roaming\\uv\\python\\cpython-3.14.2-windows-x86_64-none\\DLLs", "C:\\Users\\Sivasai\\AppData\\Roaming\\uv\\python\\cpython-3.14.2-windows-x86_64-none", "C:\\Users\\Sivasai\\Documents\\GitHub\\Accounts-Generator\\.venv", "C:\\Users\\Sivasai\\Documents\\GitHub\\Accounts-Generator\\.venv\\Lib\\site-packages"]
+ERROR Cannot find module `sidebar` [missing-import]
+  --> ui\pages\3_Logs.py:17:1
+   |
+17 | from sidebar import render_sidebar
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+  Looked in these locations (from default config for project root marked by `C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\pyproject.toml`):
+  Import root (inferred from project layout): "C:\\Users\\Sivasai\\Documents\\GitHub\\Accounts-Generator"
+  Site package path queried from interpreter: ["C:\\Users\\Sivasai\\AppData\\Roaming\\uv\\python\\cpython-3.14.2-windows-x86_64-none\\DLLs", "C:\\Users\\Sivasai\\AppData\\Roaming\\uv\\python\\cpython-3.14.2-windows-x86_64-none", "C:\\Users\\Sivasai\\Documents\\GitHub\\Accounts-Generator\\.venv", "C:\\Users\\Sivasai\\Documents\\GitHub\\Accounts-Generator\\.venv\\Lib\\site-packages"]
+ERROR Cannot find module `state_manager` [missing-import]
+  --> ui\pages\3_Logs.py:18:1
+   |
+18 | from state_manager import GeneratorType, GeneratorStatus, get_generator_status
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+  Looked in these locations (from default config for project root marked by `C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\pyproject.toml`):
+  Import root (inferred from project layout): "C:\\Users\\Sivasai\\Documents\\GitHub\\Accounts-Generator"
+  Site package path queried from interpreter: ["C:\\Users\\Sivasai\\AppData\\Roaming\\uv\\python\\cpython-3.14.2-windows-x86_64-none\\DLLs", "C:\\Users\\Sivasai\\AppData\\Roaming\\uv\\python\\cpython-3.14.2-windows-x86_64-none", "C:\\Users\\Sivasai\\Documents\\GitHub\\Accounts-Generator\\.venv", "C:\\Users\\Sivasai\\Documents\\GitHub\\Accounts-Generator\\.venv\\Lib\\site-packages"]
+ERROR Cannot find module `state_manager` [missing-import]
+ --> ui\sidebar.py:7:1
+  |
+7 | from state_manager import GeneratorType, GeneratorStatus, get_generator_status, get_generator_start_time
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  Looked in these locations (from default config for project root marked by `C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\pyproject.toml`):
+  Import root (inferred from project layout): "C:\\Users\\Sivasai\\Documents\\GitHub\\Accounts-Generator"
+  Site package path queried from interpreter: ["C:\\Users\\Sivasai\\AppData\\Roaming\\uv\\python\\cpython-3.14.2-windows-x86_64-none\\DLLs", "C:\\Users\\Sivasai\\AppData\\Roaming\\uv\\python\\cpython-3.14.2-windows-x86_64-none", "C:\\Users\\Sivasai\\Documents\\GitHub\\Accounts-Generator\\.venv", "C:\\Users\\Sivasai\\Documents\\GitHub\\Accounts-Generator\\.venv\\Lib\\site-packages"]
+ERROR Argument `str | None` is not assignable to parameter `user` with type `str` in function `imaplib.IMAP4.login` [bad-argument-type]
+  --> utils\email_utils.py:24:16
+   |
+24 |     mail.login(EMAIL_ACCOUNT, APP_PASSWORD)
+   |                ^^^^^^^^^^^^^
+   |
+ERROR Argument `str | None` is not assignable to parameter `password` with type `str` in function `imaplib.IMAP4.login` [bad-argument-type]
+  --> utils\email_utils.py:24:31
+   |
+24 |     mail.login(EMAIL_ACCOUNT, APP_PASSWORD)
+   |                               ^^^^^^^^^^^^
+   |
+ERROR Object of class `Message` has no attribute `decode` [missing-attribute]
+  --> utils\email_utils.py:77:40
+   |
+77 | ...                   body = part.get_payload(decode=True).decode('utf-8', errors='ignore')
+   |                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+ERROR Object of class `Message` has no attribute `decode` [missing-attribute]
+  --> utils\email_utils.py:85:32
+   |
+85 |                         body = msg.get_payload(decode=True).decode('utf-8', errors='ignore')
+   |                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+ERROR Object of class `Message` has no attribute `decode` [missing-attribute]
+   --> utils\guard_email_utils.py:172:61
+    |
+172 | ...                   body += part.get_payload(decode=True).decode('utf-8', errors='ignore')
+    |                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+ERROR Object of class `Message` has no attribute `decode` [missing-attribute]
+   --> utils\guard_email_utils.py:177:52
+    |
+177 | ...                   body = msg.get_payload(decode=True).decode('utf-8', errors='ignore')
+    |                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+ERROR Object of class `Message` has no attribute `decode` [missing-attribute]
+   --> utils\icloud_email_utils.py:138:61
+    |
+138 | ...                   body += part.get_payload(decode=True).decode('utf-8', errors='ignore')
+    |                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+ERROR Object of class `Message` has no attribute `decode` [missing-attribute]
+   --> utils\icloud_email_utils.py:143:52
+    |
+143 | ...                   body = msg.get_payload(decode=True).decode('utf-8', errors='ignore')
+    |                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+ERROR Argument `(record: dict[str, Any]) -> dict[str, Any]` is not assignable to parameter `patcher` with type `((Record) -> None) | None` in function `loguru.Logger.configure` [bad-argument-type]
+  --> utils\logger.py:75:26
+   |
+75 | logger.configure(patcher=format_with_padding)
+   |                          ^^^^^^^^^^^^^^^^^^^
+   |
+ERROR Object of class `NoneType` has no attribute `f_back` [missing-attribute]
+   --> utils\logger.py:112:17
+    |
+112 |         frame = inspect.currentframe().f_back
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+ERROR No matching overload found for function `loguru.Logger.add` called with arguments: (str, format=Literal['{time:YYYY-MM-DD HH:mm:ss.SSS} | {level} | {message} | module={extra[module_name]} function={function} line={line}'], rotation=Literal['50 GB'], retention=Literal['10 years'], enqueue=Literal[True], filter=(record: dict[str, Any], mod: str = ...) -> bool) [no-matching-overload]
+   --> utils\logger.py:132:37
+    |
+132 |   ...   handler_id: int = logger.add(
+    |  ___________________________________^
+133 | | ...       f"{LOG_DIR}/{module_name}.log",
+134 | | ...       format="{time:YYYY-MM-DD HH:mm:ss.SSS} | {level} | {message} | module={extra[module_name]} function={function} line={line}",
+135 | | ...       rotation="50 GB",  # Changed from "10 MB"
+136 | | ...       retention="10 years",  # Changed from "1 week"
+137 | | ...       enqueue=True,
+138 | | ...       filter=log_filter,
+139 | | ...   )
+    | |_______^
+    |
+  Possible overloads:
+  (sink: ((Message) -> None) | Handler | TextIO | Writable, *, level: int | str = ..., format: ((Record) -> str) | str = ..., filter: ((Record) -> bool) | dict[str | None, bool | int | str] | str | None = ..., colorize: bool | None = ..., serialize: bool = ..., backtrace: bool = ..., diagnose: bool = ..., enqueue: bool = ..., context: BaseContext | str | None = ..., catch: bool = ...) -> int
+  (sink: (Message) -> Awaitable[None], *, level: int | str = ..., format: ((Record) -> str) | str = ..., filter: ((Record) -> bool) | dict[str | None, bool | int | str] | str | None = ..., colorize: bool | None = ..., serialize: bool = ..., backtrace: bool = ..., diagnose: bool = ..., enqueue: bool = ..., catch: bool = ..., context: BaseContext | str | None = ..., loop: AbstractEventLoop | None = ...) -> int
+  (sink: PathLike[str] | str, *, level: int | str = ..., format: ((Record) -> str) | str = ..., filter: ((Record) -> bool) | dict[str | None, bool | int | str] | str | None = ..., colorize: bool | None = ..., serialize: bool = ..., backtrace: bool = ..., diagnose: bool = ..., enqueue: bool = ..., context: BaseContext | str | None = ..., catch: bool = ..., rotation: ((Message, TextIO) -> bool) | int | str | time | timedelta | None = ..., retention: ((list[str]) -> None) | int | str | timedelta | None = ..., compression: ((str) -> None) | str | None = ..., delay: bool = ..., watch: bool = ..., mode: str = ..., buffering: int = ..., encoding: str = ..., errors: str | None = ..., newline: str | None = ..., closefd: bool = ..., opener: ((str, int) -> int) | None = ...) -> int [closest match]
+ERROR Object of class `NoneType` has no attribute `f_back` [missing-attribute]
+   --> utils\logger.py:172:21
+    |
+172 |             frame = inspect.currentframe().f_back
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+ERROR Argument `float | int | Unknown` is not assignable to parameter `obj` with type `Sized` in function `len` [bad-argument-type]
+   --> utils\logger.py:238:29
+    |
+238 |                 total = len(args[0])
+    |                             ^^^^^^^
+    |
+  Protocol `Sized` requires attribute `__len__`
