@@ -495,6 +495,64 @@ class MultiThreadedGenerator:
         self.console.print(summary_table)
 
 
+async def generate(count: int | None = None) -> None:
+    """Compatibility wrapper for the CLI entrypoint."""
+    if count is not None:
+        logger.info(
+            f"Requested generate count={count}, but the generator runs until account limits are reached."
+        )
+
+    generator = MultiThreadedGenerator()
+    await asyncio.to_thread(generator.start)
+
+
+async def list(active: bool, search: str | None = None) -> None:
+    """List HideMyEmail addresses from the database."""
+    conn = sqlite3.connect(DB_FILE)
+    conn.row_factory = sqlite3.Row
+
+    query = """
+        SELECT hidemyemail_mail_id, icloud_mail, steam_linked, state
+        FROM hidemyemail_mails
+    """
+    params: tuple[object, ...] = ()
+    filters = []
+
+    if active:
+        filters.append("state = 'active'")
+    else:
+        filters.append("state != 'active'")
+
+    if search:
+        filters.append("hidemyemail_mail_id LIKE ?")
+        params = (f"%{search}%",)
+
+    if filters:
+        query += " WHERE " + " AND ".join(filters)
+
+    query += " ORDER BY hidemyemail_mail_id ASC"
+
+    rows = conn.execute(query, params).fetchall()
+    conn.close()
+
+    table = Table(title="HideMyEmail Addresses")
+    table.add_column("Email", style="magenta")
+    table.add_column("iCloud", style="cyan")
+    table.add_column("Steam Linked", style="green")
+    table.add_column("State", style="yellow")
+
+    for row in rows:
+        table.add_row(
+            row["hidemyemail_mail_id"],
+            row["icloud_mail"],
+            "Yes" if row["steam_linked"] else "No",
+            row["state"],
+        )
+
+    console = Console()
+    console.print(table)
+
+
 if __name__ == "__main__":
     generator = MultiThreadedGenerator()
     generator.start()

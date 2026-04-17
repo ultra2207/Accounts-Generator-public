@@ -4,7 +4,7 @@ Sidebar component for showing generator status and navigation.
 
 import streamlit as st
 from datetime import datetime
-from state_manager import GeneratorType, GeneratorStatus, get_generator_status, get_generator_start_time
+from ui.state_manager import GeneratorType, GeneratorStatus, get_generator_status, get_generator_start_time
 
 
 def format_time_delta(seconds: int) -> str:

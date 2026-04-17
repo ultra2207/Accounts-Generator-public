@@ -11,8 +11,8 @@ import streamlit as st
 sys.path.insert(0, r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator")
 sys.path.insert(0, r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\ui")
 
-from sidebar import render_sidebar
-from state_manager import GeneratorType, GeneratorStatus, get_generator_status, set_generator_status, set_generator_start_time
+from ui.sidebar import render_sidebar
+from ui.state_manager import GeneratorType, GeneratorStatus, get_generator_status, set_generator_status, set_generator_start_time
 from utils.logger import get_custom_logger
 
 # Initialize logger

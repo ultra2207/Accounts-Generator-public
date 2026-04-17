@@ -3,7 +3,7 @@ from steamguard import LoginConfirmType, SteamMobile
 sys.path.insert(0, r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator")
 
 import asyncio
-from typing import Any, Dict, Optional
+from typing import Any, Awaitable, Callable, Dict, Optional
 
 from utils.logger import get_custom_logger
 from database.db_utils import get_accounts_without_guard, update_account_guard_enabled
@@ -14,10 +14,12 @@ logger = get_custom_logger()
 from utils.guard_email_utils import get_2fa_code_steamguard  # noqa: E402
 
 # Progress tracking callback (will be set by API server)
-progress_callback: Optional[callable] = None
+progress_callback: Optional[Callable[[str, int, str, str], Awaitable[None]]] = None
 
 
-def set_progress_callback(callback: callable) -> None:
+def set_progress_callback(
+    callback: Callable[[str, int, str, str], Awaitable[None]]
+) -> None:
     """Set the progress callback function for real-time updates"""
     global progress_callback
     progress_callback = callback
@@ -47,6 +49,7 @@ async def process_account(
         bool: True if successful, False otherwise
     """
     async with semaphore:
+        steam_username: Optional[str] = None
         try:
             steam_username = account.get('username')
             steam_password = account.get('password')
@@ -58,6 +61,10 @@ async def process_account(
                     f"Skipped invalid account: {steam_username}", 0, "Processing", "ERROR"
                 )
                 return False
+
+            assert steam_username is not None
+            assert steam_password is not None
+            assert email_id is not None
 
             logger.info(
                 f"Processing account {account_index + 1}/{total_accounts}: {steam_username}"
@@ -82,7 +89,7 @@ async def process_account(
             if code_type == LoginConfirmType.none:
                 mobile.confirm_login()
             elif code_type == LoginConfirmType.email:
-                mobile_code: str = get_2fa_code_steamguard(email_id, is_confirm_code=False)
+                mobile_code: str | None = get_2fa_code_steamguard(email_id, is_confirm_code=False)
                 if not mobile_code:
                     logger.error(
                         f"Could not get Steam Guard code for {steam_username}"
@@ -107,7 +114,7 @@ async def process_account(
             # Note: email_id here is the HideMyEmail address, not the password
             # The actual email password retrieval should happen from iCloud account
             logger.info(f"Getting email confirmation code for {steam_username}")
-            email_code_confirm: str = get_2fa_code_steamguard(email_id, is_confirm_code=True)
+            email_code_confirm: str | None = get_2fa_code_steamguard(email_id, is_confirm_code=True)
 
             if not email_code_confirm:
                 logger.error(
@@ -147,7 +154,7 @@ async def process_account(
 
         except Exception as e:
             logger.error(
-                f"Error processing account {steam_username if 'steam_username' in locals() else 'unknown'}: {e}"
+                f"Error processing account {steam_username if steam_username is not None else 'unknown'}: {e}"
             )
             await emit_progress(
                 f"Error processing account: {str(e)[:50]}...", 0, "Processing", "ERROR"

@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 
-import asyncio
 import click
 
-from main import generate
-from main import list
+from .main import generate
+from .main import list as list_emails
 
 
 @click.group()
@@ -18,9 +17,12 @@ def cli():
 )
 def generatecommand(count: int):
     "Generate emails"
-    loop = asyncio.new_event_loop()
     try:
-        loop.run_until_complete(generate(count))
+        generate_result = generate(count)
+        if hasattr(generate_result, "__await__"):
+            import asyncio
+
+            asyncio.run(generate_result)
     except KeyboardInterrupt:
         pass
 
@@ -32,9 +34,12 @@ def generatecommand(count: int):
 @click.option("--search", default=None, help="Search emails")
 def listcommand(active, search):
     "List emails"
-    loop = asyncio.new_event_loop()
     try:
-        loop.run_until_complete(list(active, search))
+        list_result = list_emails(active, search)
+        if hasattr(list_result, "__await__"):
+            import asyncio
+
+            asyncio.run(list_result)
     except KeyboardInterrupt:
         pass
 
@@ -44,10 +49,3 @@ cli.add_command(generatecommand, name="generate")
 
 if __name__ == "__main__":
     cli()
-
-if __name__ == "__main__":
-    loop = asyncio.new_event_loop()
-    try:
-        loop.run_until_complete(generate(None))
-    except KeyboardInterrupt:
-        pass

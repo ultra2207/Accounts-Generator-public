@@ -19,8 +19,8 @@ sys.path.insert(0, r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator")
 sys.path.insert(0, r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\ui")
 
 from icloud_generator.hidemyemail_generator.main import MultiThreadedGenerator
-from sidebar import render_sidebar
-from state_manager import GeneratorType, GeneratorStatus, get_generator_status, set_generator_status, set_generator_start_time
+from ui.sidebar import render_sidebar
+from ui.state_manager import GeneratorType, GeneratorStatus, get_generator_status, set_generator_status, set_generator_start_time
 from utils.logger import get_custom_logger
 
 # Initialize logger
@@ -82,7 +82,7 @@ def get_hidemyemail_count_by_state(icloud_mail: str) -> Tuple[int, int, int]:
         return 0, 0, 0
 
 
-def get_last_generation_time(icloud_mail: str) -> datetime:
+def get_last_generation_time(icloud_mail: str) -> datetime | None:
     """Get the timestamp of the last generated email for an account."""
     try:
         conn = sqlite3.connect(DB_FILE)

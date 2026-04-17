@@ -4,6 +4,7 @@ import functools
 import inspect
 import os
 import sys
+from collections.abc import Sized
 from contextvars import ContextVar
 from typing import TYPE_CHECKING, Any, Callable, Dict, Optional, Tuple
 
@@ -32,7 +33,7 @@ current_logging_context: ContextVar[Optional[str]] = ContextVar(
 
 
 # Function to calculate padding needed for right alignment
-def format_with_padding(record: Dict[str, Any]) -> Dict[str, Any]:
+def format_with_padding(record: Any) -> None:
     # Get terminal width for right-aligning file info
     try:
         terminal_width: int = os.get_terminal_size().columns
@@ -65,7 +66,7 @@ def format_with_padding(record: Dict[str, Any]) -> Dict[str, Any]:
     context: Optional[str] = current_logging_context.get()
     record["extra"]["logging_context"] = context or ""
 
-    return record
+    return None
 
 
 # Remove default handler
@@ -109,11 +110,13 @@ def get_custom_logger(
     """
     if module_name is None:
         # Auto-detect module name from the calling file
-        frame = inspect.currentframe().f_back
-        if frame is None:
+        frame = inspect.currentframe()
+        if frame is None or frame.f_back is None:
             raise RuntimeError("Could not determine calling frame")
 
-        file_path: str = frame.f_globals["__file__"]
+        caller_frame = frame.f_back
+
+        file_path: str = caller_frame.f_globals["__file__"]
         module_name_tuple: Tuple[str, str] = os.path.splitext(
             os.path.basename(file_path)
         )
@@ -126,8 +129,8 @@ def get_custom_logger(
     # Add module-specific file handler if not already added
     if module_name not in _module_handlers:
 
-        def log_filter(record: Dict[str, Any], mod: str = module_name) -> bool:
-            return _should_log_to_module(record, mod)
+        def log_filter(record: Any) -> bool:
+            return _should_log_to_module(record, module_name)
 
         handler_id: int = logger.add(
             f"{LOG_DIR}/{module_name}.log",
@@ -143,7 +146,7 @@ def get_custom_logger(
     return logger.bind(module=module_name)
 
 
-def _should_log_to_module(record: Dict[str, Any], target_module: str) -> bool:
+def _should_log_to_module(record: Any, target_module: str) -> bool:
     """
     Determine if a log record should go to a specific module's log file.
     Logs go to a module file if:
@@ -169,9 +172,10 @@ def with_logging_context(func: Callable[..., Any]) -> Callable[..., Any]:
         context: Optional[str] = current_logging_context.get()
         if context is None:
             # If no context is set, try to determine it from the calling frame
-            frame = inspect.currentframe().f_back
-            if frame is not None:
-                file_path: str = frame.f_globals["__file__"]
+            frame = inspect.currentframe()
+            if frame is not None and frame.f_back is not None:
+                caller_frame = frame.f_back
+                file_path: str = caller_frame.f_globals["__file__"]
                 caller_module_tuple: Tuple[str, str] = os.path.splitext(
                     os.path.basename(file_path)
                 )
@@ -233,8 +237,8 @@ def new_progress_bar(*args, **kwargs) -> Tuple[Progress, int]:
     if len(args) >= 1:
         if isinstance(args[0], str):
             description = args[0]
-        elif isinstance(args[0], (int, float)) or hasattr(args[0], "__len__"):
-            if hasattr(args[0], "__len__"):
+        elif isinstance(args[0], (int, float)) or isinstance(args[0], Sized):
+            if isinstance(args[0], Sized):
                 total = len(args[0])
             else:
                 total = args[0]
@@ -242,9 +246,9 @@ def new_progress_bar(*args, **kwargs) -> Tuple[Progress, int]:
         if isinstance(args[1], str) and description is None:
             description = args[1]
         elif (
-            isinstance(args[1], (int, float)) or hasattr(args[1], "__len__")
+            isinstance(args[1], (int, float)) or isinstance(args[1], Sized)
         ) and total is None:
-            if hasattr(args[1], "__len__"):
+            if isinstance(args[1], Sized):
                 total = len(args[1])
             else:
                 total = args[1]

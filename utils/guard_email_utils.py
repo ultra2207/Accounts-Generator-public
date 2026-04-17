@@ -12,7 +12,7 @@ logger = get_custom_logger()
 DB_FILE = r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\database\database.db"
 
 
-def get_icloud_email_from_hidemyemail(hidemyemail_address):
+def get_icloud_email_from_hidemyemail(hidemyemail_address) -> str | None:
     """
     Get the iCloud email address associated with a HideMyEmail address
     
@@ -43,7 +43,7 @@ def get_icloud_email_from_hidemyemail(hidemyemail_address):
         return None
 
 
-def get_icloud_credentials(icloud_mail):
+def get_icloud_credentials(icloud_mail) -> dict[str, str] | None:
     """
     Get iCloud credentials from database
     
@@ -77,7 +77,7 @@ def get_icloud_credentials(icloud_mail):
         return None
 
 
-def get_2fa_code_steamguard(email_id, is_confirm_code=False):
+def get_2fa_code_steamguard(email_id, is_confirm_code=False) -> str | None:
     """
     Fetch Steam Guard 2FA code from iCloud mail using IMAP.
     
@@ -114,6 +114,12 @@ def get_2fa_code_steamguard(email_id, is_confirm_code=False):
     max_attempts = 12  # 12 attempts * 5 seconds = 1 minute
     attempts = 0
     code = None
+
+    def decode_payload(part) -> str:
+        payload = part.get_payload(decode=True)
+        if isinstance(payload, bytes):
+            return payload.decode('utf-8', errors='ignore')
+        return ""
     
     try:
         # Connect to iCloud IMAP with SSL
@@ -169,12 +175,12 @@ def get_2fa_code_steamguard(email_id, is_confirm_code=False):
                                             content_type = part.get_content_type()
                                             if content_type == "text/plain" or content_type == "text/html":
                                                 try:
-                                                    body += part.get_payload(decode=True).decode('utf-8', errors='ignore')
+                                                    body += decode_payload(part)
                                                 except Exception:
                                                     pass
                                     else:
                                         try:
-                                            body = msg.get_payload(decode=True).decode('utf-8', errors='ignore')
+                                            body = decode_payload(msg)
                                         except Exception:
                                             pass
                                     

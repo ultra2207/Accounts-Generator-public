@@ -6,7 +6,7 @@ import streamlit as st
 # Add UI directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent))
 
-from sidebar import render_sidebar
+from ui.sidebar import render_sidebar
 
 st.set_page_config(
     page_title="Account Generators",

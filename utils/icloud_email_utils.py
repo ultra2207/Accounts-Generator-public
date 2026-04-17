@@ -79,6 +79,12 @@ def icloud_verify_email_url(icloud_mail, hidemyemail_address, session, g_creatio
     max_attempts = 12  # 12 attempts * 5 seconds = 1 minute
     attempts = 0
     href = ''
+
+    def decode_payload(part) -> str:
+        payload = part.get_payload(decode=True)
+        if isinstance(payload, bytes):
+            return payload.decode('utf-8', errors='ignore')
+        return ""
     
     try:
         # Connect to iCloud IMAP with SSL
@@ -135,12 +141,12 @@ def icloud_verify_email_url(icloud_mail, hidemyemail_address, session, g_creatio
                                             content_type = part.get_content_type()
                                             if content_type == "text/plain" or content_type == "text/html":
                                                 try:
-                                                    body += part.get_payload(decode=True).decode('utf-8', errors='ignore')
+                                                    body += decode_payload(part)
                                                 except Exception:
                                                     pass
                                     else:
                                         try:
-                                            body = msg.get_payload(decode=True).decode('utf-8', errors='ignore')
+                                            body = decode_payload(msg)
                                         except Exception:
                                             pass
                                     

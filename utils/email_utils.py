@@ -16,11 +16,20 @@ APP_PASSWORD = os.getenv('APP_PASSWORD')
 IMAP_SERVER = "imap.mail.me.com"
 IMAP_PORT = 993
 
+
+def _decode_payload(part) -> str:
+    payload = part.get_payload(decode=True)
+    if isinstance(payload, bytes):
+        return payload.decode('utf-8', errors='ignore')
+    return ""
+
 try:
     logger.info("Connecting to iCloud IMAP server...")
     mail = imaplib.IMAP4_SSL(IMAP_SERVER, IMAP_PORT)
     
     logger.info("Logging in...")
+    if EMAIL_ACCOUNT is None or APP_PASSWORD is None:
+        raise RuntimeError("EMAIL_ACCOUNT and APP_PASSWORD must be set")
     mail.login(EMAIL_ACCOUNT, APP_PASSWORD)
     logger.info("Login successful!")
     
@@ -74,7 +83,7 @@ try:
                     for part in msg.walk():
                         if part.get_content_type() == "text/plain":
                             try:
-                                body = part.get_payload(decode=True).decode('utf-8', errors='ignore')
+                                body = _decode_payload(part)
                                 logger.info("\nBody:")
                                 logger.info(body[:500])
                                 break
@@ -82,7 +91,7 @@ try:
                                 pass
                 else:
                     try:
-                        body = msg.get_payload(decode=True).decode('utf-8', errors='ignore')
+                        body = _decode_payload(msg)
                         logger.info("\nBody:")
                         logger.info(body[:500])
                     except Exception:
