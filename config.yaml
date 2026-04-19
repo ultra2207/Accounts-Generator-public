@@ -1,2 +1,6 @@
-nocaptcha_api_key: e39753d8-331c-47c3-8ab9-baa984da2aac
-executor_num: 1
+captcha_solver:
+  active: onyx
+  onyx:
+    api_key: onyx_ada025903cb44b5093b1154b7e94c4a7
+  mydisct:
+    api_key: MyDisctSolver_9b89637b242aaf9ff2662154b79429a81e0b8cdef346e0dade

@@ -6,8 +6,10 @@ from concurrent.futures import ThreadPoolExecutor
 from bs4 import BeautifulSoup
 import sys
 import requests
+from pathlib import Path
 from rich.console import Console
 from rich.progress import BarColumn, Progress, SpinnerColumn, TextColumn, TimeElapsedColumn, TimeRemainingColumn
+import yaml
 sys.path.insert(0, r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator")
 from utils.utils import (
     get_new_session_and_proxy, get_headers, generate_random_account_name,
@@ -50,6 +52,35 @@ STEAM_HCAPTCHA_SITEKEY = "e18a349a-46c2-46a0-87a8-74be79345c92"
 ONYX_POLL_INTERVAL_SECONDS = 3
 ONYX_TASK_TIMEOUT_SECONDS = 180
 _onyx_balance_logged = False
+
+ROOT_DIR = Path(__file__).resolve().parents[1]
+CONFIG_FILE = ROOT_DIR / "config.yaml"
+
+
+def _load_config():
+    try:
+        with open(CONFIG_FILE, "r", encoding="utf-8") as file:
+            loaded = yaml.safe_load(file) or {}
+            return loaded if isinstance(loaded, dict) else {}
+    except FileNotFoundError:
+        return {}
+    except Exception as e:
+        logger.warning(f"Failed to read {CONFIG_FILE}: {e}")
+        return {}
+
+
+CONFIG = _load_config()
+CAPTCHA_CONFIG = CONFIG.get("captcha_solver", {}) if isinstance(CONFIG, dict) else {}
+
+MYDISCT_BASE_URL = "https://solver-api.mydisct.com"
+MYDISCT_API_KEY = str(CAPTCHA_CONFIG.get("mydisct", {}).get("api_key", "")).strip()
+ONYX_API_KEY = str(CAPTCHA_CONFIG.get("onyx", {}).get("api_key", ONYX_API_KEY)).strip()
+MYDISCT_CAPTCHA_TYPE = "HCAPTCHA_ENTERPRISE_TOKEN"
+MYDISCT_POLL_INTERVAL_SECONDS = 5
+MYDISCT_TASK_TIMEOUT_SECONDS = 180
+
+# Prefer the configured solver; default to MyDisct.
+CAPTCHA_MODE = str(CAPTCHA_CONFIG.get("active", "mydisct")).strip().lower()
 
 
 def _extract_cookie_str(response):
@@ -330,7 +361,7 @@ def check_captcha_service_issues():
 # Controls how hCaptcha is solved.
 # - "manual": opens a browser window and waits for a human to solve the hCaptcha.
 # - "onyx": uses OnyxSolver with internal proxies (ProxyLess mode).
-CAPTCHA_MODE = "onyx"  # Change to "manual" to use manual browser solving.
+# - "mydisct": uses MyDisct Solver with the API key from MYDISCT_API_KEY.
 
 
 def _normalize_proxy_for_onyx(proxy_url):
@@ -442,6 +473,50 @@ def onyx_report_task_result(task_id, result):
         logger.warning(f"Onyx reportTaskResult failed: {e}")
 
 
+def _cookie_string_to_payload(cookie_str, domain):
+    """Convert a semicolon-delimited cookie string to the MyDisct cookie payload format."""
+    cookies = []
+    if not cookie_str:
+        return cookies
+
+    for kv in cookie_str.split(";"):
+        kv = kv.strip()
+        if not kv or "=" not in kv:
+            continue
+        name, value = kv.split("=", 1)
+        cookies.append({
+            "name": name,
+            "value": value,
+            "domain": domain,
+            "path": "/",
+        })
+
+    return cookies
+
+
+def _proxy_url_to_payload(proxy_url):
+    """Convert a proxy URL into the MyDisct proxy payload format."""
+    if not proxy_url:
+        return None
+
+    from urllib.parse import urlparse
+
+    parsed = urlparse(proxy_url)
+    if not parsed.hostname or not parsed.port:
+        return None
+
+    payload = {
+        "protocol": parsed.scheme or "http",
+        "host": parsed.hostname,
+        "port": parsed.port,
+    }
+    if parsed.username:
+        payload["username"] = parsed.username
+    if parsed.password:
+        payload["password"] = parsed.password
+    return payload
+
+
 def solve_Hcaptcha_manual(session=None, cookie_str=None, useragent=None, timeout=300):
     """Open a browser window and wait for the user to manually solve the hCaptcha.
 
@@ -528,6 +603,122 @@ def solve_Hcaptcha_onyx_with_retry():
             time.sleep(10)
 
 
+def mydisct_create_task(cookie_str=None, proxy_url=None):
+    """Create a MyDisct hCaptcha task using the documented auth and payload structure."""
+    if not MYDISCT_API_KEY:
+        raise Exception("MYDISCT_API_KEY is not configured")
+
+    cookies = _cookie_string_to_payload(cookie_str, ".store.steampowered.com")
+    proxy_payload = _proxy_url_to_payload(proxy_url)
+
+    payload = {
+        "auth": {"token": MYDISCT_API_KEY},
+        "context": {
+            "source": "api",
+            "version": "1.0.0",
+        },
+        "captcha": {
+            "type": MYDISCT_CAPTCHA_TYPE,
+            "metadata": {
+                "siteUrl": "https://store.steampowered.com/join/",
+                "siteKey": STEAM_HCAPTCHA_SITEKEY,
+            },
+            "payload": {
+                "invisible": True,
+            },
+        },
+    }
+
+    if cookies:
+        payload["captcha"]["payload"]["cookies"] = cookies
+    if proxy_payload:
+        payload["captcha"]["payload"]["proxy"] = proxy_payload
+
+    response = requests.post(
+        f"{MYDISCT_BASE_URL}/createTask",
+        headers={
+            "Content-Type": "application/json",
+            "apikey": MYDISCT_API_KEY,
+        },
+        json=payload,
+        timeout=30,
+    )
+
+    result = response.json()
+    if not result.get("success"):
+        raise Exception(f"MyDisct createTask failed: {result}")
+
+    task = result.get("task") or {}
+    task_id = task.get("id")
+    if not task_id:
+        raise Exception(f"MyDisct createTask missing task id: {result}")
+
+    return task_id
+
+
+def mydisct_get_task_result(task_id):
+    """Poll MyDisct until the task is completed or timeout is reached."""
+    if not MYDISCT_API_KEY:
+        raise Exception("MYDISCT_API_KEY is not configured")
+
+    start = time.time()
+    while time.time() - start < MYDISCT_TASK_TIMEOUT_SECONDS:
+        response = requests.post(
+            f"{MYDISCT_BASE_URL}/fetchResult",
+            headers={
+                "Content-Type": "application/json",
+                "apikey": MYDISCT_API_KEY,
+            },
+            json={
+                "auth": {"token": MYDISCT_API_KEY},
+                "taskId": task_id,
+            },
+            timeout=30,
+        )
+
+        result = response.json()
+        task = result.get("task") or {}
+        status = task.get("status")
+
+        if status == "completed":
+            solution = task.get("result") or {}
+            token = solution.get("token")
+            if not token:
+                raise Exception(f"MyDisct task completed without token: {result}")
+            return {
+                "token": token,
+                "solver_useragent": solution.get("user_agent") or solution.get("userAgent"),
+                "solver_cost": solution.get("cost", 0),
+            }
+
+        if status == "failed" or result.get("success") is False:
+            raise Exception(f"MyDisct fetchResult failed: {result}")
+
+        time.sleep(MYDISCT_POLL_INTERVAL_SECONDS)
+
+    raise Exception("Timeout waiting for MyDisct captcha solution")
+
+
+def solve_Hcaptcha_mydisct_with_retry(session=None, cookie_str=None, useragent=None, proxy_url=None):
+    """Solve hCaptcha using MyDisct with retries."""
+    while True:
+        try:
+            task_id = mydisct_create_task(cookie_str=cookie_str, proxy_url=proxy_url)
+            solution = mydisct_get_task_result(task_id)
+            logger.info(f"MyDisct solve complete. Task: {task_id}, cost: {solution.get('solver_cost', 'N/A')}")
+            return {
+                "token": solution["token"],
+                "task_id": task_id,
+                "solver_useragent": solution.get("solver_useragent") or useragent,
+                "solver_name": "mydisct",
+                "solver_cost": solution.get("solver_cost", 0),
+            }
+        except Exception as e:
+            logger.error(f"MyDisct solver error: {e}")
+            logger.info("Retrying MyDisct solve in 10 seconds...")
+            time.sleep(10)
+
+
 def solve_Hcaptcha_with_retry(session=None, cookie_str=None, useragent=None, proxy_url=None):
     """Solve hCaptcha using the configured mode."""
     if CAPTCHA_MODE == "manual":
@@ -539,6 +730,13 @@ def solve_Hcaptcha_with_retry(session=None, cookie_str=None, useragent=None, pro
             "solver_name": "manual",
             "solver_cost": 0,
         }
+    if CAPTCHA_MODE == "mydisct":
+        return solve_Hcaptcha_mydisct_with_retry(
+            session=session,
+            cookie_str=cookie_str,
+            useragent=useragent,
+            proxy_url=proxy_url,
+        )
     return solve_Hcaptcha_onyx_with_retry()
 
 
@@ -887,6 +1085,10 @@ def main():
     logger.info("=" * 60)
     logger.info("Steam Account Generator Started")
     logger.info("=" * 60)
+    logger.info(f"CAPTCHA solver mode: {CAPTCHA_MODE}")
+
+    if CAPTCHA_MODE == "mydisct" and not MYDISCT_API_KEY:
+        raise RuntimeError("CAPTCHA_MODE is set to 'mydisct' but MYDISCT_API_KEY is not configured")
 
     logger.info("Refreshing cheapest farm region before starting worker threads...")
     try:

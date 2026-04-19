@@ -1,1 +1,2 @@
-1. When onyx solver balance gets low, test out mydisct solver (much cheaper)
+V1.3 Roadmap:
+1. Add mydisct solver
