@@ -17,6 +17,9 @@ from utils.utils import (
 from utils.icloud_email_utils import icloud_verify_email_url
 from fake_useragent import UserAgent
 from database.db_utils import (
+    create_solver_tracking_tables,
+    create_steam_account_database,
+    record_solver_attempt,
     update_email_used_status,
     update_email_verification_status,
     insert_steam_account,
@@ -516,6 +519,8 @@ def solve_Hcaptcha_onyx_with_retry():
                 "token": solution["token"],
                 "task_id": task_id,
                 "solver_useragent": solution.get("userAgent"),
+                "solver_name": "onyx",
+                "solver_cost": solution.get("cost", 0),
             }
         except Exception as e:
             logger.error(f"Onyx solver error: {e}")
@@ -531,6 +536,8 @@ def solve_Hcaptcha_with_retry(session=None, cookie_str=None, useragent=None, pro
             "token": token,
             "task_id": None,
             "solver_useragent": useragent,
+            "solver_name": "manual",
+            "solver_cost": 0,
         }
     return solve_Hcaptcha_onyx_with_retry()
 
@@ -550,10 +557,37 @@ def create_account_thread(icloud_mail, use_proxy=True, retries=MAX_RETRIES):
         # Wait for an available email for this specific iCloud account
         email_address = wait_for_emails_available(icloud_mail)
         logger.info(f"EMAIL ASSIGNED: {email_address} from iCloud account: {icloud_mail}")
+        logger.info("Started captcha solve...")
         
         ua = UserAgent()
         useragent = ua.random
         session = None
+        solver_attempt_start = None
+        solver_attempt_logged = False
+        solver_task_id = None
+        solver_name = CAPTCHA_MODE
+        solver_cost = 0
+
+        def log_solver_attempt(result, error_message=None, response_body=None):
+            nonlocal solver_attempt_logged
+            if solver_attempt_logged:
+                return
+
+            solve_time_seconds = None
+            if solver_attempt_start is not None:
+                solve_time_seconds = round(time.time() - solver_attempt_start, 3)
+
+            record_solver_attempt(
+                solver_name=solver_name,
+                result=result,
+                cost=solver_cost or 0,
+                solve_time_seconds=solve_time_seconds,
+                solver_task_id=solver_task_id,
+                error_message=error_message,
+                response_text=response_body,
+                target='steam',
+            )
+            solver_attempt_logged = True
         
         try:
             if CAPTCHA_MODE == "manual":
@@ -608,6 +642,7 @@ def create_account_thread(icloud_mail, use_proxy=True, retries=MAX_RETRIES):
                 "hcaptcha": "1",
                 "count": "1"
             }
+            solver_attempt_start = time.time()
             response = session.post(url, headers=headers, data=data)
             response_json = response.json()
             logger.trace(f'Refresh Captcha Response: {response_json}')
@@ -620,6 +655,8 @@ def create_account_thread(icloud_mail, use_proxy=True, retries=MAX_RETRIES):
             )
             HcaptchaResponse = solve_result.get("token")
             solver_task_id = solve_result.get("task_id")
+            solver_name = solve_result.get("solver_name") or solver_name
+            solver_cost = solve_result.get("solver_cost") or 0
             solver_useragent = solve_result.get("solver_useragent")
             if not HcaptchaResponse:
                 raise Exception("Failed to solve hCaptcha - returned None")
@@ -648,11 +685,13 @@ def create_account_thread(icloud_mail, use_proxy=True, retries=MAX_RETRIES):
                 logger.error(f"Error parsing JSON response: {e}")
                 logger.error(f"Response text: {response.text}")
                 logger.error(f"Response status code: {response.status_code}")
+                log_solver_attempt("error", error_message=f"Invalid JSON response: {e}", response_body=response.text)
                 raise Exception(f"Invalid JSON response from email verification endpoint: {e}")
             
             if response_json['success'] == 1:
                 if CAPTCHA_MODE == "onyx":
                     onyx_report_task_result(solver_task_id, "success")
+                log_solver_attempt("success", response_body=response.text)
                 sessionid = response_json['sessionid']
                 logger.info(f"Session ID: {sessionid}")
                 update_email_used_status(email_address, True)
@@ -665,29 +704,45 @@ def create_account_thread(icloud_mail, use_proxy=True, retries=MAX_RETRIES):
                         logger.error(f'Error during ajax process: {str(e)}')
                         time.sleep(5)
                         ajax_retry_count += 1
-            else:
+            elif response_json.get('success') == 101:
                 if CAPTCHA_MODE == "onyx":
                     onyx_report_task_result(solver_task_id, "invalid")
-                logger.warning(f"Captcha invalid due to invisible detection: {response.text}")
+                captcha_invalid_due_to_detection = True
+                log_solver_attempt("invalid", response_body=response.text)
                 raise Exception("Captcha verification failed")
+            else:
+                logger.error(response.text)
+                captcha_invalid_due_to_detection = False
+                log_solver_attempt("error", response_body=response.text)
+                raise Exception(f"Captcha verification failed: {response_json}")
             logger.debug(response.text)
             session.close()
             logger.info(f"Account creation completed for email: {email_address}")
         except Exception as e:
-            logger.error(f"Error in main: {str(e)}")
+            captcha_invalid_due_to_detection = locals().get("captcha_invalid_due_to_detection", False)
             retry_delay = random.uniform(10, 20)
-            logger.warning(
-                f"Captcha invalid due to invisible detection; retrying in {retry_delay:.1f} seconds..."
-            )
-            time.sleep(retry_delay)
+            if captcha_invalid_due_to_detection:
+                logger.warning(
+                    f"Captcha invalid due to invisible detection; retrying in {retry_delay:.1f} seconds..."
+                )
+            else:
+                if solver_attempt_logged:
+                    logger.debug(f"Steam account creation failed after solver response was handled: {str(e)}")
+                else:
+                    logger.error(f"Steam account creation failed: {str(e)}")
+                if solver_attempt_start is not None and not solver_attempt_logged:
+                    log_solver_attempt("error", error_message=str(e))
+            sleep_with_progress(int(round(retry_delay)), "Retrying Steam CAPTCHA")
             
             try:
                 if session:
                     session.close()
             except Exception:
                 pass
-            logger.warning(f"Failed to create account for email {email_address}. Fetching new email from iCloud {icloud_mail}...")
-            time.sleep(5)  # Brief delay before fetching a new email
+            logger.debug(
+                f"Failed to create account for email {email_address}. Fetching new email from iCloud {icloud_mail}..."
+            )
+            time.sleep(1)  # Brief delay before fetching a new email
 
 
 
@@ -838,6 +893,12 @@ def main():
         farm_region_updater.update_cheapest_farm_region()
     except Exception as e:
         logger.error(f"Failed to refresh cheapest farm region: {e}")
+
+    try:
+        create_steam_account_database()
+        create_solver_tracking_tables()
+    except Exception as e:
+        logger.error(f"Failed to initialize Steam database tables: {e}")
 
     if CAPTCHA_MODE == "onyx":
         onyx_get_balance_once()

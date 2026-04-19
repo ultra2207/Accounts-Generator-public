@@ -164,6 +164,246 @@ def create_steam_account_database():
     logger.info("Steam accounts table created successfully.")
 
 
+def create_solver_tracking_tables():
+    """Create the solver attempt log and aggregated solver stats tables."""
+    conn = get_db_connection()
+
+    conn.execute('''
+        CREATE TABLE IF NOT EXISTS solver_attempts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            solver_name TEXT NOT NULL,
+            solver_task_id TEXT,
+            target TEXT DEFAULT 'steam',
+            result TEXT NOT NULL CHECK (result IN ('success', 'invalid', 'timeout', 'error')),
+            cost REAL DEFAULT 0,
+            solve_time_seconds REAL,
+            error_message TEXT,
+            response_text TEXT
+        );
+    ''')
+
+    conn.execute('''
+        CREATE TABLE IF NOT EXISTS solver_stats (
+            solver_name TEXT PRIMARY KEY,
+            all_time_cost_per_success REAL,
+            all_time_attempts INTEGER DEFAULT 0 CHECK (all_time_attempts >= 0),
+            all_time_successes INTEGER DEFAULT 0 CHECK (all_time_successes >= 0),
+            all_time_success_rate_percent REAL DEFAULT 0,
+            all_time_total_cost REAL DEFAULT 0,
+            last_30d_attempts INTEGER DEFAULT 0 CHECK (last_30d_attempts >= 0),
+            last_30d_successes INTEGER DEFAULT 0 CHECK (last_30d_successes >= 0),
+            last_30d_success_rate_percent REAL DEFAULT 0,
+            last_30d_total_cost REAL DEFAULT 0,
+            last_30d_cost_per_success REAL,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+    ''')
+
+    conn.execute('''
+        CREATE INDEX IF NOT EXISTS idx_solver_attempts_solver_name_created_at
+        ON solver_attempts (solver_name, created_at DESC);
+    ''')
+
+    conn.execute('''
+        CREATE INDEX IF NOT EXISTS idx_solver_stats_cost_per_success
+        ON solver_stats (all_time_cost_per_success ASC);
+    ''')
+
+    conn.commit()
+    conn.close()
+    logger.info("Solver tracking tables created successfully.")
+
+
+def _calculate_solver_stat_values(conn, solver_name):
+    """Calculate all-time and last-30-day statistics for a solver."""
+
+    def _fetch_summary(where_clause, params):
+        cursor = conn.execute(
+            f'''
+                SELECT
+                    COUNT(*) AS attempts,
+                    SUM(CASE WHEN result = 'success' THEN 1 ELSE 0 END) AS successes,
+                    COALESCE(SUM(COALESCE(cost, 0)), 0) AS total_cost
+                FROM solver_attempts
+                WHERE solver_name = ?
+                  AND {where_clause}
+            ''',
+            (solver_name, *params),
+        )
+        row = cursor.fetchone() or (0, 0, 0)
+        attempts = int(row[0] or 0)
+        successes = int(row[1] or 0)
+        total_cost = float(row[2] or 0)
+        success_rate_percent = round((successes / attempts) * 100, 2) if attempts else 0.0
+        cost_per_success = round(total_cost / successes, 6) if successes else None
+        return attempts, successes, success_rate_percent, total_cost, cost_per_success
+
+    all_time_attempts, all_time_successes, all_time_success_rate_percent, all_time_total_cost, all_time_cost_per_success = _fetch_summary(
+        '1 = 1',
+        (),
+    )
+    last_30d_attempts, last_30d_successes, last_30d_success_rate_percent, last_30d_total_cost, last_30d_cost_per_success = _fetch_summary(
+        "created_at >= datetime('now', '-30 days')",
+        (),
+    )
+
+    return {
+        'solver_name': solver_name,
+        'all_time_cost_per_success': all_time_cost_per_success,
+        'all_time_attempts': all_time_attempts,
+        'all_time_successes': all_time_successes,
+        'all_time_success_rate_percent': all_time_success_rate_percent,
+        'all_time_total_cost': round(all_time_total_cost, 6),
+        'last_30d_attempts': last_30d_attempts,
+        'last_30d_successes': last_30d_successes,
+        'last_30d_success_rate_percent': last_30d_success_rate_percent,
+        'last_30d_total_cost': round(last_30d_total_cost, 6),
+        'last_30d_cost_per_success': last_30d_cost_per_success,
+    }
+
+
+def refresh_solver_stats(solver_name):
+    """Recalculate and persist solver stats for a single solver."""
+    conn = get_db_connection()
+    try:
+        stats = _calculate_solver_stat_values(conn, solver_name)
+        conn.execute(
+            '''
+                INSERT INTO solver_stats (
+                    solver_name,
+                    all_time_cost_per_success,
+                    all_time_attempts,
+                    all_time_successes,
+                    all_time_success_rate_percent,
+                    all_time_total_cost,
+                    last_30d_attempts,
+                    last_30d_successes,
+                    last_30d_success_rate_percent,
+                    last_30d_total_cost,
+                    last_30d_cost_per_success,
+                    updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                ON CONFLICT(solver_name) DO UPDATE SET
+                    all_time_cost_per_success = excluded.all_time_cost_per_success,
+                    all_time_attempts = excluded.all_time_attempts,
+                    all_time_successes = excluded.all_time_successes,
+                    all_time_success_rate_percent = excluded.all_time_success_rate_percent,
+                    all_time_total_cost = excluded.all_time_total_cost,
+                    last_30d_attempts = excluded.last_30d_attempts,
+                    last_30d_successes = excluded.last_30d_successes,
+                    last_30d_success_rate_percent = excluded.last_30d_success_rate_percent,
+                    last_30d_total_cost = excluded.last_30d_total_cost,
+                    last_30d_cost_per_success = excluded.last_30d_cost_per_success,
+                    updated_at = CURRENT_TIMESTAMP
+            ''',
+            (
+                stats['solver_name'],
+                stats['all_time_cost_per_success'],
+                stats['all_time_attempts'],
+                stats['all_time_successes'],
+                stats['all_time_success_rate_percent'],
+                stats['all_time_total_cost'],
+                stats['last_30d_attempts'],
+                stats['last_30d_successes'],
+                stats['last_30d_success_rate_percent'],
+                stats['last_30d_total_cost'],
+                stats['last_30d_cost_per_success'],
+            ),
+        )
+        conn.commit()
+        return True
+    except sqlite3.Error as e:
+        logger.error(f"Error refreshing solver stats for {solver_name}: {e}")
+        return False
+    finally:
+        conn.close()
+
+
+def record_solver_attempt(
+    solver_name,
+    result,
+    cost=0,
+    solve_time_seconds=None,
+    solver_task_id=None,
+    error_message=None,
+    response_text=None,
+    target='steam',
+):
+    """Insert a solver attempt row and refresh the aggregated stats."""
+    conn = get_db_connection()
+    try:
+        conn.execute(
+            '''
+                INSERT INTO solver_attempts (
+                    solver_name,
+                    solver_task_id,
+                    target,
+                    result,
+                    cost,
+                    solve_time_seconds,
+                    error_message,
+                    response_text
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            ''',
+            (
+                solver_name,
+                solver_task_id,
+                target,
+                result,
+                cost,
+                solve_time_seconds,
+                error_message,
+                response_text,
+            ),
+        )
+        conn.commit()
+    except sqlite3.Error as e:
+        logger.error(f"Error recording solver attempt for {solver_name}: {e}")
+        return False
+    finally:
+        conn.close()
+
+    return refresh_solver_stats(solver_name)
+
+
+def get_solver_stats():
+    """Return solver stats ordered by the most cost-effective solver first."""
+    conn = get_db_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            '''
+                SELECT
+                    solver_name,
+                    all_time_cost_per_success,
+                    all_time_attempts,
+                    all_time_successes,
+                    all_time_success_rate_percent,
+                    all_time_total_cost,
+                    last_30d_attempts,
+                    last_30d_successes,
+                    last_30d_success_rate_percent,
+                    last_30d_total_cost,
+                    last_30d_cost_per_success,
+                    updated_at
+                FROM solver_stats
+                ORDER BY
+                    CASE WHEN all_time_cost_per_success IS NULL THEN 1 ELSE 0 END ASC,
+                    all_time_cost_per_success ASC,
+                    solver_name ASC
+            '''
+        )
+        rows = cursor.fetchall()
+        columns = [description[0] for description in cursor.description]
+        return [dict(zip(columns, row)) for row in rows]
+    except sqlite3.Error as e:
+        logger.error(f"Error fetching solver stats: {e}")
+        return []
+    finally:
+        conn.close()
+
+
 def insert_steam_account(steam_id, username, password, email, verified=0, 
                          guard_enabled=0, shared_secret=None, 
                          identity_secret=None, revocation_code=None):
@@ -457,3 +697,4 @@ def update_account_guard_enabled(username, guard_enabled=1, shared_secret=None,
 if __name__ == "__main__":
     create_icloud_tables()
     create_steam_account_database()
+    create_solver_tracking_tables()

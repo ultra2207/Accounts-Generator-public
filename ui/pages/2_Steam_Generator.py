@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from ui.sidebar import render_sidebar
 from ui.state_manager import GeneratorType, GeneratorStatus, get_generator_status, set_generator_status, set_generator_start_time
+from database.db_utils import get_solver_stats
 from utils.logger import get_custom_logger
 
 # Initialize logger
@@ -217,6 +218,43 @@ def get_generation_rate() -> Dict:
         return {'total': 0, 'rate': 0, 'hours': 0}
 
 
+def get_solver_stats_table() -> pd.DataFrame:
+    """Load solver stats ordered by ascending all_time_cost_per_success."""
+    try:
+        stats = get_solver_stats()
+        if not stats:
+            return pd.DataFrame()
+
+        df = pd.DataFrame(stats)
+        desired_columns = [
+            'solver_name',
+            'all_time_cost_per_success',
+            'all_time_attempts',
+            'all_time_successes',
+            'all_time_success_rate_percent',
+            'all_time_total_cost',
+            'last_30d_attempts',
+            'last_30d_successes',
+            'last_30d_success_rate_percent',
+            'last_30d_total_cost',
+            'last_30d_cost_per_success',
+            'updated_at',
+        ]
+        df = df[[column for column in desired_columns if column in df.columns]]
+
+        if 'all_time_cost_per_success' in df.columns:
+            df = df.sort_values(
+                by='all_time_cost_per_success',
+                ascending=True,
+                na_position='last',
+            )
+
+        return df.reset_index(drop=True)
+    except Exception as e:
+        st.error(f"Error loading solver stats: {e}")
+        return pd.DataFrame()
+
+
 def main():
     """Main Streamlit application for Steam Generator monitoring."""
     # Render sidebar
@@ -345,6 +383,34 @@ def main():
 
         else:
             st.info("No Steam accounts generated yet. Start the generator to begin!")
+
+        st.markdown("---")
+        st.subheader("Solver Efficiency")
+        solver_df = get_solver_stats_table()
+
+        if not solver_df.empty:
+            display_df = solver_df.copy()
+            if 'all_time_cost_per_success' in display_df.columns:
+                display_df['all_time_cost_per_success'] = display_df['all_time_cost_per_success'].apply(
+                    lambda value: f"{value:.6f}" if pd.notna(value) else "N/A"
+                )
+            if 'last_30d_cost_per_success' in display_df.columns:
+                display_df['last_30d_cost_per_success'] = display_df['last_30d_cost_per_success'].apply(
+                    lambda value: f"{value:.6f}" if pd.notna(value) else "N/A"
+                )
+
+            if 'all_time_success_rate_percent' in display_df.columns:
+                display_df['all_time_success_rate_percent'] = display_df['all_time_success_rate_percent'].apply(
+                    lambda value: f"{value:.2f}%" if pd.notna(value) else "N/A"
+                )
+            if 'last_30d_success_rate_percent' in display_df.columns:
+                display_df['last_30d_success_rate_percent'] = display_df['last_30d_success_rate_percent'].apply(
+                    lambda value: f"{value:.2f}%" if pd.notna(value) else "N/A"
+                )
+
+            st.dataframe(display_df, width='stretch', hide_index=True)
+        else:
+            st.info("No solver attempts recorded yet.")
 
     # Tab 2: Recent Accounts
     with tab2:
