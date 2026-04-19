@@ -6,6 +6,8 @@ from concurrent.futures import ThreadPoolExecutor
 from bs4 import BeautifulSoup
 import sys
 import requests
+from rich.console import Console
+from rich.progress import BarColumn, Progress, SpinnerColumn, TextColumn, TimeElapsedColumn, TimeRemainingColumn
 sys.path.insert(0, r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator")
 from utils.utils import (
     get_new_session_and_proxy, get_headers, generate_random_account_name,
@@ -25,6 +27,7 @@ import utils.farm_region_updater as farm_region_updater
 from guard.main import apply_steamguard_all
 
 logger = get_custom_logger()
+console = Console()
 
 # Database file path
 DB_FILE = r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\database\database.db"
@@ -44,6 +47,72 @@ STEAM_HCAPTCHA_SITEKEY = "e18a349a-46c2-46a0-87a8-74be79345c92"
 ONYX_POLL_INTERVAL_SECONDS = 3
 ONYX_TASK_TIMEOUT_SECONDS = 180
 _onyx_balance_logged = False
+
+
+def _extract_cookie_str(response):
+    """Build a Steam cookie string from a transport response."""
+    cookies = getattr(response, "cookies", None)
+    if cookies:
+        if hasattr(cookies, "get_dict"):
+            cookie_dict = cookies.get_dict()
+        elif isinstance(cookies, dict):
+            cookie_dict = cookies
+        elif isinstance(cookies, (list, tuple)):
+            cookie_dict = {}
+            for cookie in cookies:
+                if isinstance(cookie, dict):
+                    name = cookie.get("name") or cookie.get("key")
+                    value = cookie.get("value")
+                elif isinstance(cookie, (list, tuple)) and len(cookie) >= 2:
+                    name, value = cookie[0], cookie[1]
+                else:
+                    name = getattr(cookie, "name", None)
+                    value = getattr(cookie, "value", None)
+
+                if name and value is not None:
+                    cookie_dict[str(name)] = str(value)
+        else:
+            cookie_dict = {}
+
+        if cookie_dict:
+            return "; ".join([f"{k}={v}" for k, v in cookie_dict.items()])
+
+    headers = getattr(response, "headers", {}) or {}
+    cookie_header = None
+    if hasattr(headers, "get"):
+        cookie_header = headers.get("set-cookie") or headers.get("Set-Cookie")
+
+    if isinstance(cookie_header, (list, tuple)):
+        cookie_header = "; ".join(str(value) for value in cookie_header if value)
+
+    if not cookie_header:
+        return ""
+
+    from http.cookies import SimpleCookie
+
+    parsed = SimpleCookie()
+    parsed.load(cookie_header)
+    return "; ".join([f"{key}={morsel.value}" for key, morsel in parsed.items()])
+
+
+def sleep_with_progress(seconds: int, message: str) -> None:
+    """Sleep while showing a live terminal progress indicator."""
+    if seconds <= 0:
+        return
+
+    with Progress(
+        SpinnerColumn(),
+        TextColumn("[bold]{task.description}"),
+        BarColumn(bar_width=None),
+        TimeElapsedColumn(),
+        TimeRemainingColumn(),
+        console=console,
+        transient=True,
+    ) as progress:
+        task_id = progress.add_task(message, total=seconds)
+        while not progress.finished:
+            time.sleep(1)
+            progress.update(task_id, advance=1)
 
 
 def get_hcaptcha_error_wait_time():
@@ -113,7 +182,7 @@ def get_hcaptcha_error_wait_time():
                 max_wait = timedelta(minutes=15)
                 remaining_wait = max(0, (max_wait - time_diff).total_seconds())
                 if remaining_wait > 0:
-                    logger.info(f"Detected invalid CAPTCHA response from {time_diff} ago - Waiting {int(remaining_wait)} seconds...")
+                    logger.info(f"Detected invalid CAPTCHA response from {time_diff:.2f} ago - Waiting {int(remaining_wait)} seconds...")
                     return int(remaining_wait), 'invalid captcha'
                 logger.info("Invalid CAPTCHA error is older than 15 mins - Waiting 10 seconds...")
                 return 10, 'invalid captcha (old)'
@@ -133,7 +202,7 @@ def get_hcaptcha_error_wait_time():
 
 def get_unused_hme_id_specific_icloud(icloud_mail):
     """
-    Get the oldest unused HideMyEmail ID for a specific iCloud account.
+    Get a random unused HideMyEmail ID for a specific iCloud account.
     
     Args:
         icloud_mail: The iCloud mail ID to filter by
@@ -152,7 +221,7 @@ def get_unused_hme_id_specific_icloud(icloud_mail):
             WHERE steam_linked = 0 
               AND state = 'active'
               AND icloud_mail = ?
-            ORDER BY rowid ASC
+            ORDER BY RANDOM()
             LIMIT 1
         '''
         
@@ -238,7 +307,7 @@ def check_captcha_service_issues():
                     
                     # If the error is within 15 minutes, return True
                     if time_diff <= timedelta(minutes=15):
-                        logger.critical(f"Detected {error_type} from {time_diff} ago - CAPTCHA service having issues")
+                        logger.warning(f"Detected {error_type} from {time_diff} ago - CAPTCHA service having issues")
                         return True
                     else:
                         issue_name = (error_type or "captcha issue").capitalize()
@@ -398,7 +467,7 @@ def solve_Hcaptcha_manual(session=None, cookie_str=None, useragent=None, timeout
 
         context = browser.new_context(**context_kwargs)
 
-        # Apply cookies from the requests session so the browser context matches.
+        # Apply cookies from the Steam session so the browser context matches.
         if cookie_str:
             cookies = []
             for kv in cookie_str.split(";"):
@@ -490,7 +559,6 @@ def create_account_thread(icloud_mail, use_proxy=True, retries=MAX_RETRIES):
             if CAPTCHA_MODE == "manual":
                 # In manual mode, don't use the proxy during the captcha flow.
                 # Proxies can invalidate the hCaptcha token if the solve happens from a different IP.
-                session = requests.Session()
                 proxy_url = None
             else:
                 session, proxy_url = get_new_session_and_proxy()
@@ -508,7 +576,7 @@ def create_account_thread(icloud_mail, use_proxy=True, retries=MAX_RETRIES):
             while retry_count < max_retries:
                 try:
                     response = session.get(url, headers=headers, params=params)
-                    soup = BeautifulSoup(response.content, "html.parser")
+                    soup = BeautifulSoup(response.text, "html.parser")
                     init_id_input = soup.find("input", {"id": "init_id"})
                     if init_id_input is None:
                         raise Exception("init_id input field not found in response")
@@ -531,8 +599,7 @@ def create_account_thread(icloud_mail, use_proxy=True, retries=MAX_RETRIES):
             if response is None:
                 raise Exception("Get init_id failed: empty response")
 
-            cookies = response.cookies.get_dict()
-            cookie_str = '; '.join([f"{k}={v}" for k, v in cookies.items()])
+            cookie_str = _extract_cookie_str(response)
             logger.trace(f"Cookies: {cookie_str}")
             headers = get_headers(useragent, cookie_str)
             url = "https://store.steampowered.com/join/refreshcaptcha/"
@@ -601,23 +668,18 @@ def create_account_thread(icloud_mail, use_proxy=True, retries=MAX_RETRIES):
             else:
                 if CAPTCHA_MODE == "onyx":
                     onyx_report_task_result(solver_task_id, "invalid")
-                logger.error(response.text)
+                logger.warning(f"Captcha invalid due to invisible detection: {response.text}")
                 raise Exception("Captcha verification failed")
             logger.debug(response.text)
             session.close()
             logger.info(f"Account creation completed for email: {email_address}")
         except Exception as e:
             logger.error(f"Error in main: {str(e)}")
-            logger.info("Sleeping for 3 seconds before checking logs....")
-            time.sleep(3)
-            
-            # Check logs for critical captcha issues
-            if check_captcha_service_issues():
-                logger.critical("⚠️ CAPTCHA service is experiencing critical issues. Sleeping for 30 minutes...")
-                time.sleep(1800)  # 30 minutes
-            else:
-                logger.info("Sleeping for 60 seconds....")
-                time.sleep(60)
+            retry_delay = random.uniform(10, 20)
+            logger.warning(
+                f"Captcha invalid due to invisible detection; retrying in {retry_delay:.1f} seconds..."
+            )
+            time.sleep(retry_delay)
             
             try:
                 if session:
@@ -804,7 +866,7 @@ def main():
                     except Exception as e:
                         logger.error(f"Failed to apply Steam Guard batch: {e}")
                     
-                    time.sleep(30)
+                    sleep_with_progress(30, "Waiting for HideMyEmail availability")
                     continue
                 
                 # Submit tasks for each available iCloud account
@@ -838,7 +900,7 @@ def main():
     except Exception as e:
         logger.error(f"Fatal error in main: {e}")
         logger.info("Sleeping for 60 seconds....")
-        time.sleep(60)
+        sleep_with_progress(60, "Idle cooldown")
     finally:
         logger.info("=" * 60)
         logger.info("Steam Account Generator Stopped")

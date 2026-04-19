@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0, r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator")
 
 from icloud_generator.utils.sync import fetch_hidemyemail_data, sync_hidemyemail_mails
-from icloud_generator.utils.icloud_config import get_cookies, get_params, get_headers
+from icloud_generator.utils.icloud_config import get_cookies, get_params, get_headers, get_maildomain_base_url
 from utils.logger import get_custom_logger
 
 logger = get_custom_logger()
@@ -92,24 +92,35 @@ def deactivate_hidemyemail(hidemyemail_id):
     # Make API request to deactivate
     try:
         # Get configuration for this account
-        cookies = get_cookies(icloud_mail)
+        cookie_string = get_cookies(icloud_mail)
         params = get_params(icloud_mail)
         headers = get_headers()
+        base_url = get_maildomain_base_url()
         
-        if cookies is None or params is None:
+        if cookie_string is None or params is None:
             return {
                 'success': False,
                 'message': f"Configuration not found for account: {icloud_mail}"
             }
+
+        headers["Cookie"] = cookie_string
         
         data = json.dumps({"anonymousId": anonymous_id})
         response = requests.post(
-            'https://p126-maildomainws.icloud.com/v1/hme/deactivate',
+            f'{base_url}/v1/hme/deactivate',
             params=params,
-            cookies=cookies,
             headers=headers,
             data=data,
         )
+
+        if response.status_code != 200:
+            logger.warning(f"✗ Deactivation request failed for {hidemyemail_id}: HTTP {response.status_code}")
+            logger.warning(f"  Response body: {response.text}")
+            return {
+                'success': False,
+                'message': f"Deactivation request failed (Status: {response.status_code})",
+                'status_code': response.status_code
+            }
         
         # Update database with inactive state
         conn = sqlite3.connect(DB_FILE)
@@ -127,7 +138,7 @@ def deactivate_hidemyemail(hidemyemail_id):
         logger.info(f"  API Response Status: {response.status_code}")
         
         return {
-            'success': response.status_code == 200,
+            'success': True,
             'message': f"Deactivation request sent (Status: {response.status_code})",
             'status_code': response.status_code
         }

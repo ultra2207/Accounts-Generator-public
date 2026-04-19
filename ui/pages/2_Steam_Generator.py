@@ -2,14 +2,14 @@ import sqlite3
 import sys
 import subprocess
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Dict
 
 import pandas as pd
 import streamlit as st
 
-# Add root path to sys.path for imports
-sys.path.insert(0, r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator")
-sys.path.insert(0, r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\ui")
+# Add repository root to path so `ui.*` imports work when Streamlit runs this page directly.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from ui.sidebar import render_sidebar
 from ui.state_manager import GeneratorType, GeneratorStatus, get_generator_status, set_generator_status, set_generator_start_time

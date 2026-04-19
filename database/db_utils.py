@@ -8,11 +8,18 @@ logger = get_custom_logger()
 
 DB_FILE = r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\database\database.db"
 
+
+def get_db_connection():
+    """Open a SQLite connection tuned for concurrent readers and writers."""
+    conn = sqlite3.connect(DB_FILE, timeout=30)
+    conn.execute('PRAGMA foreign_keys = ON;')
+    conn.execute('PRAGMA journal_mode = WAL;')
+    conn.execute('PRAGMA busy_timeout = 30000;')
+    return conn
+
 def create_icloud_tables():
     """Create the initial iCloud and HideMyEmail tables."""
-    conn = sqlite3.connect(DB_FILE)
-    conn.execute('PRAGMA foreign_keys = ON;')  # Enable foreign keys
-    conn.execute('PRAGMA journal_mode = WAL;')  # Enable WAL for better concurrency
+    conn = get_db_connection()
 
     # Create icloud_mails table
     conn.execute('''
@@ -108,8 +115,7 @@ def update_icloud_mails():
     """Read icloud_mails.csv and insert/update the icloud_mails table."""
     csv_file = r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\icloud_generator\hidemyemail-generator\icloud_mails.csv"
     
-    conn = sqlite3.connect(DB_FILE)
-    conn.execute('PRAGMA foreign_keys = ON;')
+    conn = get_db_connection()
     
     with open(csv_file, 'r') as f:
         for line in f:
@@ -134,8 +140,7 @@ def update_icloud_mails():
 
 def create_steam_account_database():
     """Create the steam_accounts table to store Steam account information."""
-    conn = sqlite3.connect(DB_FILE)
-    conn.execute('PRAGMA foreign_keys = ON;')
+    conn = get_db_connection()
     
     # Create steam_accounts table
     conn.execute('''
@@ -179,9 +184,8 @@ def insert_steam_account(steam_id, username, password, email, verified=0,
     Returns:
         True if successful, False otherwise
     """
-    conn = sqlite3.connect(DB_FILE)
-    conn.execute('PRAGMA foreign_keys = ON;')
-    
+    conn = get_db_connection()
+
     try:
         conn.execute('''
             INSERT INTO steam_accounts 
@@ -207,8 +211,7 @@ def get_oldest_unused_email():
     Returns:
         Dictionary with email_id and icloud_mail, or None if no email is available
     """
-    conn = sqlite3.connect(DB_FILE)
-    conn.execute('PRAGMA foreign_keys = ON;')
+    conn = get_db_connection()
     cursor = conn.cursor()
     
     query = '''
@@ -247,9 +250,8 @@ def update_email_used_status(email_id, used=True):
     Returns:
         True if successful, False otherwise
     """
-    conn = sqlite3.connect(DB_FILE)
-    conn.execute('PRAGMA foreign_keys = ON;')
-    
+    conn = get_db_connection()
+
     try:
         steam_linked_value = 1 if used else 0
         conn.execute('''
@@ -257,7 +259,7 @@ def update_email_used_status(email_id, used=True):
             SET steam_linked = ?
             WHERE hidemyemail_mail_id = ?
         ''', (steam_linked_value, email_id))
-        
+
         conn.commit()
         rows_affected = conn.total_changes
         conn.close()
@@ -284,9 +286,8 @@ def update_email_verification_status(email_id, verified=True):
     Returns:
         True if successful, False otherwise
     """
-    conn = sqlite3.connect(DB_FILE)
-    conn.execute('PRAGMA foreign_keys = ON;')
-    
+    conn = get_db_connection()
+
     try:
         verified_value = 1 if verified else 0
         conn.execute('''
@@ -294,7 +295,7 @@ def update_email_verification_status(email_id, verified=True):
             SET verified = ?
             WHERE hidemyemail_mail_id = ?
         ''', (verified_value, email_id))
-        
+
         conn.commit()
         rows_affected = conn.total_changes
         conn.close()
@@ -312,8 +313,7 @@ def update_email_verification_status(email_id, verified=True):
 
 def add_anonymous_id_column():
     """Add anonymousId column to hidemyemail_mails table if it doesn't exist."""
-    conn = sqlite3.connect(DB_FILE)
-    conn.execute('PRAGMA foreign_keys = ON;')
+    conn = get_db_connection()
     cursor = conn.cursor()
     
     try:
@@ -346,14 +346,14 @@ def get_active_icloud_accounts_with_emails():
         List of iCloud mail IDs
     """
     try:
-        conn = sqlite3.connect(DB_FILE)
-        conn.execute('PRAGMA foreign_keys = ON;')
+        conn = get_db_connection()
         cursor = conn.cursor()
         
         query = '''
             SELECT DISTINCT im.mail_id
             FROM icloud_mails im
             WHERE im.num_hidemyemail_mails > 0
+            ORDER BY RANDOM()
         '''
         
         cursor.execute(query)
@@ -377,8 +377,7 @@ def get_accounts_without_guard():
         - steam_id, username, password, email, verified, guard_enabled
     """
     try:
-        conn = sqlite3.connect(DB_FILE)
-        conn.execute('PRAGMA foreign_keys = ON;')
+        conn = get_db_connection()
         cursor = conn.cursor()
         
         query = '''

@@ -10,9 +10,8 @@ from pathlib import Path
 
 import streamlit as st
 
-# Add paths for imports
-sys.path.insert(0, r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator")
-sys.path.insert(0, r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\ui")
+# Add repository root to path so `ui.*` imports work when Streamlit runs this page directly.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from ui.sidebar import render_sidebar
 from ui.state_manager import GeneratorType, GeneratorStatus, get_generator_status

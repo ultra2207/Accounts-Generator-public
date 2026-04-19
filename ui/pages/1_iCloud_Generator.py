@@ -10,13 +10,13 @@ import sys
 import threading
 import time as time_module
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Dict, List, Tuple
 import pandas as pd
 import streamlit as st
 
-# Add paths for imports
-sys.path.insert(0, r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator")
-sys.path.insert(0, r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\ui")
+# Add repository root to path so `ui.*` imports work when Streamlit runs this page directly.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from icloud_generator.hidemyemail_generator.main import MultiThreadedGenerator
 from ui.sidebar import render_sidebar

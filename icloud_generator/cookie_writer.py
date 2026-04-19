@@ -2,9 +2,10 @@ import json
 import os
 import sqlite3
 from difflib import SequenceMatcher
+from pathlib import Path
 
 DB_FILE = r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\database\database.db"
-COOKIES_FOLDER = r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\icloud_generator\hidemyemail-generator\cookies"
+COOKIES_FOLDER = str(Path(__file__).resolve().parent / "hidemyemail_generator" / "cookies")
 
 def calculate_similarity(str1, str2):
     """Calculate similarity ratio between two strings."""
@@ -55,7 +56,8 @@ def find_matching_mail_id(target_email, conn):
 
 def reformat_cookie_file(cookie_file_path):
     """
-    Reformat a single cookie file from JSON to cookie string format.
+    Reformat a single cookie file into a semicolon-separated cookie string.
+    Supports the new browser-extension JSON export as well as legacy plain text.
     Returns the formatted cookie string or None if error.
     """
     if not os.path.exists(cookie_file_path):
@@ -70,21 +72,42 @@ def reformat_cookie_file(cookie_file_path):
         print("  Cookies already in correct format")
         return content
     
-    # Try to parse as JSON
+    # Try to parse as JSON exported by the browser extension
     try:
         cookies_data = json.loads(content)
     except json.JSONDecodeError:
         print("  ❌ Cookie file is not in valid JSON format")
         return None
     
-    # cookies_data is a list of dicts
+    if isinstance(cookies_data, dict):
+        if "cookies" in cookies_data and isinstance(cookies_data["cookies"], list):
+            cookies_data = cookies_data["cookies"]
+        else:
+            print("  ❌ Unsupported cookie JSON structure")
+            return None
+
+    if not isinstance(cookies_data, list):
+        print("  ❌ Unsupported cookie JSON structure")
+        return None
+
+    # cookies_data is a list of dicts from EditThisCookie-style exports
     cookie_parts = []
     for cookie in cookies_data:
-        name = cookie['name']
-        value = cookie['value']
+        if not isinstance(cookie, dict):
+            continue
+
+        name = cookie.get('name')
+        value = cookie.get('value')
+        if not name or value is None:
+            continue
+
         cookie_parts.append(f"{name}={value}")
     
-    cookie_string = ";".join(cookie_parts)
+    if not cookie_parts:
+        print("  ❌ No valid cookies found in JSON export")
+        return None
+
+    cookie_string = "; ".join(cookie_parts)
     return cookie_string
 
 def process_all_cookies():

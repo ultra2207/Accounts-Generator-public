@@ -3,7 +3,7 @@ import string
 import json
 from functools import lru_cache
 from pathlib import Path
-import requests
+import httpcloak
 import sys
 sys.path.insert(0, r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator")
 
@@ -49,22 +49,10 @@ def get_cheapest_farm_country_code():
         ) from exc
 
 def get_new_session_and_proxy(session_time=20, use_oxylab=False):
-    session = requests.Session()
-    
     if use_oxylab:
         # Use Oxylabs proxy - use http for both protocols
         USERNAME, PASSWORD = 'sivasai_ZbBj3', 'Riya_1588789'
         proxy_url = f'http://{USERNAME}:{PASSWORD}@unblock.oxylabs.io:60000'
-        proxies = {
-            'http': proxy_url,
-            'https': proxy_url,
-        }
-        # Oxylabs requires SSL verification disabled
-        session.verify = False
-        # Add custom headers for Oxylabs
-        session.headers.update({
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
-        })
     else:
         # Use Suborbit proxy (original)
         country_code = get_cheapest_farm_country_code()
@@ -81,13 +69,12 @@ def get_new_session_and_proxy(session_time=20, use_oxylab=False):
             session_id=session_id,
             session_time=session_time
         )
-        
-        proxies = {
-            "http": proxy_url,
-            "https": proxy_url
-        }
 
-    session.proxies = proxies
+    session = httpcloak.Session(
+        preset="chrome-latest",
+        proxy=proxy_url,
+        timeout=session_time,
+    )
 
     return session, proxy_url
 

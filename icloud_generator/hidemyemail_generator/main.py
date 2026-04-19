@@ -32,7 +32,8 @@ class DatabaseManager:
     @staticmethod
     def get_icloud_accounts_with_cookies():
         """Get all iCloud accounts that have cookies."""
-        conn = sqlite3.connect(DB_FILE)
+        conn = sqlite3.connect(DB_FILE, timeout=30)
+        conn.execute('PRAGMA busy_timeout = 30000;')
         conn.row_factory = sqlite3.Row
         cursor = conn.execute('''
             SELECT mail_id, cookie, num_hidemyemail_mails 
@@ -52,8 +53,10 @@ class DatabaseManager:
         Returns True if successful, False if limit reached or error.
         """
         try:
-            conn = sqlite3.connect(DB_FILE)
+            conn = sqlite3.connect(DB_FILE, timeout=30)
             conn.execute('PRAGMA foreign_keys = ON;')
+            conn.execute('PRAGMA journal_mode = WAL;')
+            conn.execute('PRAGMA busy_timeout = 30000;')
             conn.execute('''
                 INSERT INTO hidemyemail_mails (hidemyemail_mail_id, icloud_mail, steam_linked, state)
                 VALUES (?, ?, 0, 'active')
@@ -75,7 +78,8 @@ class DatabaseManager:
     @staticmethod
     def get_account_stats(icloud_mail: str):
         """Get current stats for an iCloud account."""
-        conn = sqlite3.connect(DB_FILE)
+        conn = sqlite3.connect(DB_FILE, timeout=30)
+        conn.execute('PRAGMA busy_timeout = 30000;')
         cursor = conn.execute('''
             SELECT num_hidemyemail_mails FROM icloud_mails WHERE mail_id = ?
         ''', (icloud_mail,))

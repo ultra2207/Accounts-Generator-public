@@ -5,6 +5,8 @@ This module manages credentials, cookies, headers, and parameters for multiple i
 Currently configured accounts are stored in ICLOUD_ACCOUNTS dictionary.
 """
 
+import sqlite3
+
 # Dictionary mapping iCloud email addresses to their credentials and configuration
 ICLOUD_ACCOUNTS = {
     "sivasai2207@icloud.com": {
@@ -52,6 +54,9 @@ COMMON_HEADERS = {
     'sec-ch-ua-platform': '"Windows"',
 }
 
+MAILDOMAIN_BASE_URL = 'https://p68-maildomainws.icloud.com'
+DB_FILE = r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\database\database.db"
+
 
 def get_account_config(icloud_mail: str):
     """
@@ -70,16 +75,40 @@ def get_account_config(icloud_mail: str):
 
 def get_cookies(icloud_mail: str):
     """
-    Get cookies for a specific iCloud account.
+    Get the raw Cookie header string for a specific iCloud account.
     
     Args:
         icloud_mail (str): The iCloud email address
         
     Returns:
-        dict: Cookies dictionary, or None if account not found
+        str: Raw cookie string, or None if the account is not found or has no cookie.
     """
+    try:
+        conn = sqlite3.connect(DB_FILE, timeout=30)
+        conn.execute('PRAGMA busy_timeout = 30000;')
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT cookie FROM icloud_mails WHERE mail_id = ?",
+            (icloud_mail,)
+        )
+        row = cursor.fetchone()
+        conn.close()
+
+        if row and row[0]:
+            return row[0].strip()
+    except sqlite3.Error:
+        pass
+
     config = get_account_config(icloud_mail)
-    return config.get("cookies") if config else None
+    if not config:
+        return None
+
+    cookies = config.get("cookies")
+    if isinstance(cookies, str):
+        return cookies.strip()
+    if isinstance(cookies, dict):
+        return "; ".join(f"{key}={value}" for key, value in cookies.items())
+    return None
 
 
 def get_params(icloud_mail: str):
@@ -104,6 +133,16 @@ def get_headers():
         dict: Headers dictionary
     """
     return COMMON_HEADERS.copy()
+
+
+def get_maildomain_base_url():
+    """
+    Get the Apple maildomain service base URL used by HideMyEmail requests.
+
+    Returns:
+        str: Base URL for the maildomain service.
+    """
+    return MAILDOMAIN_BASE_URL
 
 
 def add_account(icloud_mail: str, cookies: dict, params: dict):

@@ -3,10 +3,12 @@ import aiohttp
 import ssl
 import certifi
 
+from icloud_generator.utils.icloud_config import get_maildomain_base_url
+
 
 class HideMyEmail:
-    base_url_v1 = "https://p68-maildomainws.icloud.com/v1/hme"
-    base_url_v2 = "https://p68-maildomainws.icloud.com/v2/hme"
+    base_url_v1 = f"{get_maildomain_base_url()}/v1/hme"
+    base_url_v2 = f"{get_maildomain_base_url()}/v2/hme"
     params = {
         "clientBuildNumber": "2536Project32",
         "clientMasteringNumber": "2536B20",

@@ -3,8 +3,8 @@ from pathlib import Path
 
 import streamlit as st
 
-# Add UI directory to path for imports
-sys.path.insert(0, str(Path(__file__).parent))
+# Add repository root to path so `ui.*` imports work when Streamlit runs this file directly.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from ui.sidebar import render_sidebar
 

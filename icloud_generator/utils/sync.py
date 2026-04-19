@@ -4,7 +4,7 @@ import sys
 sys.path.insert(0, r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator")
 
 from utils.logger import get_custom_logger
-from icloud_generator.utils.icloud_config import get_cookies, get_params, get_headers, list_accounts
+from icloud_generator.utils.icloud_config import get_cookies, get_params, get_headers, get_maildomain_base_url, list_accounts
 
 logger = get_custom_logger()
 
@@ -40,23 +40,32 @@ def fetch_hidemyemail_data(icloud_mail: str):
             }
     """
     try:
-        cookies = get_cookies(icloud_mail)
+        cookie_string = get_cookies(icloud_mail)
         params = get_params(icloud_mail)
         headers = get_headers()
+        base_url = get_maildomain_base_url()
         
-        if cookies is None or params is None:
+        if cookie_string is None or params is None:
             logger.error(f"Configuration not found for account: {icloud_mail}")
             return None
+
+        headers["Cookie"] = cookie_string
         
         response = requests.get(
-            'https://p126-maildomainws.icloud.com/v2/hme/list',
+            f'{base_url}/v2/hme/list',
             params=params,
-            cookies=cookies,
             headers=headers
         )
         response.raise_for_status()
         data = response.json()
         return data
+    except requests.exceptions.HTTPError as e:
+        body = getattr(getattr(e, 'response', None), 'text', '')
+        if body:
+            logger.error(f"Error fetching HideMyEmail data for {icloud_mail}: {e} | Response body: {body}")
+        else:
+            logger.error(f"Error fetching HideMyEmail data for {icloud_mail}: {e}")
+        return None
     except requests.exceptions.RequestException as e:
         logger.error(f"Error fetching HideMyEmail data for {icloud_mail}: {e}")
         return None
