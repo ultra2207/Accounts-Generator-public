@@ -4,12 +4,14 @@ import re
 import time
 import sqlite3
 import sys
-sys.path.insert(0, r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator")
+from pathlib import Path
+ROOT_DIR = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT_DIR))
 from utils.logger import get_custom_logger
 
 logger = get_custom_logger()
 
-DB_FILE = r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\database\database.db"
+DB_FILE = str(ROOT_DIR / "database" / "database.db")
 
 
 def get_icloud_email_from_hidemyemail(hidemyemail_address) -> str | None:

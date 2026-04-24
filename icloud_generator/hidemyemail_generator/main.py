@@ -8,10 +8,12 @@ from rich.console import Console
 from rich.table import Table
 
 import sys
-sys.path.insert(0, r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator")
+from pathlib import Path
+ROOT_DIR = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT_DIR))
 from utils.logger import get_custom_logger
 
-sys.path.insert(0, r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\icloud_generator")
+sys.path.insert(0, str(ROOT_DIR / "icloud_generator"))
 
 from icloud_generator.hidemyemail_generator.icloud import HideMyEmail
 from icloud_generator.utils.delete import purge
@@ -19,7 +21,7 @@ from icloud_generator.utils.sync import sync_all_accounts
 
 logger = get_custom_logger()
 
-DB_FILE = r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\database\database.db"
+DB_FILE = str(ROOT_DIR / "database" / "database.db")
 BATCH_SIZE = 5
 WAIT_TIME = 30 * 60 + 5  # 30 minutes and 5 seconds
 RETRY_WAIT_TIME = 10  # 10 seconds for retries

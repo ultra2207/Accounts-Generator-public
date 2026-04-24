@@ -4,7 +4,8 @@ import sqlite3
 from difflib import SequenceMatcher
 from pathlib import Path
 
-DB_FILE = r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\database\database.db"
+ROOT_DIR = Path(__file__).resolve().parents[1]
+DB_FILE = str(ROOT_DIR / "database" / "database.db")
 COOKIES_FOLDER = str(Path(__file__).resolve().parent / "hidemyemail_generator" / "cookies")
 
 def calculate_similarity(str1, str2):

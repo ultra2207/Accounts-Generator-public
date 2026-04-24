@@ -17,6 +17,7 @@ import streamlit as st
 
 # Add repository root to path so `ui.*` imports work when Streamlit runs this page directly.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+ROOT_DIR = Path(__file__).resolve().parents[2]
 
 from icloud_generator.hidemyemail_generator.main import MultiThreadedGenerator
 from ui.sidebar import render_sidebar
@@ -27,7 +28,7 @@ from utils.logger import get_custom_logger
 logger = get_custom_logger()
 
 # Configuration
-DB_FILE = r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\database\database.db"
+DB_FILE = str(ROOT_DIR / "database" / "database.db")
 MAX_EMAILS_PER_ACCOUNT = 740
 EMAILS_PER_GENERATION = 5
 GENERATION_INTERVAL_MINUTES = 30

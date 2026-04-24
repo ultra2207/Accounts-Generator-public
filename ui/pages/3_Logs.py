@@ -13,11 +13,13 @@ import streamlit as st
 # Add repository root to path so `ui.*` imports work when Streamlit runs this page directly.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+ROOT_DIR = Path(__file__).resolve().parents[2]
+
 from ui.sidebar import render_sidebar
 from ui.state_manager import GeneratorType, GeneratorStatus, get_generator_status
 
 # Configuration
-LOG_FILE = r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\utils\logs\consolidated_logs\app.log"
+LOG_FILE = str(ROOT_DIR / "utils" / "logs" / "consolidated_logs" / "app.log")
 
 
 def read_log_file(last_lines: int = 50) -> str:

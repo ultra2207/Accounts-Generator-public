@@ -1,13 +1,15 @@
 import os
 import glob
 import sys
-sys.path.insert(0, r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator")
+from pathlib import Path
+ROOT_DIR = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT_DIR))
 
 from utils.logger import get_custom_logger
 
 logger = get_custom_logger()
 
-def count_lines_in_python_files(directory=r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator"):
+def count_lines_in_python_files(directory=str(ROOT_DIR)):
     total_lines = 0
     # Use glob to get all .py files in the specified directory
     python_files = glob.glob(os.path.join(directory, "*.py"))

@@ -1,6 +1,8 @@
 import sys
+from pathlib import Path
 from steamguard import LoginConfirmType, SteamMobile
-sys.path.insert(0, r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator")
+ROOT_DIR = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT_DIR))
 
 import asyncio
 from typing import Any, Awaitable, Callable, Dict, Optional
@@ -77,7 +79,9 @@ async def process_account(
 
             # Initialize Steam Mobile authenticator
             mobile: SteamMobile = SteamMobile(steam_username, steam_password)
-            mobile.default_folder = r"C:\Users\Sivasai\AppData\Roaming\steamguard"
+            from pathlib import Path
+            home_dir = Path.home()
+            mobile.default_folder = str(home_dir / "AppData" / "Roaming" / "steamguard")
 
             # Steam authentication process
             logger.info(f"Connecting to Steam for {steam_username}")

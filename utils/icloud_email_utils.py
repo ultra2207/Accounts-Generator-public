@@ -3,7 +3,9 @@ import email
 import re
 import time
 import sys
-sys.path.insert(0, r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator")
+from pathlib import Path
+ROOT_DIR = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT_DIR))
 from urllib.parse import urlparse, parse_qs
 from bs4 import BeautifulSoup
 from utils.logger import get_custom_logger
@@ -22,7 +24,7 @@ def get_icloud_credentials(icloud_mail):
         Dictionary with mail_id and app_password, or None
     """
     import sqlite3
-    DB_FILE = r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\database\database.db"
+    DB_FILE = str(ROOT_DIR / "database" / "database.db")
     
     conn = sqlite3.connect(DB_FILE)
     cursor = conn.cursor()

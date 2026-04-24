@@ -1,12 +1,14 @@
 import sqlite3
+from pathlib import Path
 import sys
-sys.path.insert(0, r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator")
+ROOT_DIR = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT_DIR))
 
 from utils.logger import get_custom_logger
 
 logger = get_custom_logger()
 
-DB_FILE = r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\database\database.db"
+DB_FILE = str(Path(__file__).resolve().parent / "database.db")
 
 
 def get_db_connection():
@@ -113,7 +115,7 @@ def create_icloud_tables():
 
 def update_icloud_mails():
     """Read icloud_mails.csv and insert/update the icloud_mails table."""
-    csv_file = r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\icloud_generator\hidemyemail-generator\icloud_mails.csv"
+    csv_file = str(ROOT_DIR / "icloud_generator" / "hidemyemail_generator" / "icloud_mails.csv")
     
     conn = get_db_connection()
     

@@ -1,6 +1,6 @@
 captcha_solver:
   active: onyx
   onyx:
-    api_key: onyx_ada025903cb44b5093b1154b7e94c4a7
+    api_key: YOUR_ONYX_API_KEY
   mydisct:
-    api_key: MyDisctSolver_9b89637b242aaf9ff2662154b79429a81e0b8cdef346e0dade
+    api_key: YOUR_MYDISCT_API_KEY

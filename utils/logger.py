@@ -4,6 +4,7 @@ import functools
 import inspect
 import os
 import sys
+from pathlib import Path
 from collections.abc import Sized
 from contextvars import ContextVar
 from typing import TYPE_CHECKING, Any, Callable, Dict, Optional, Tuple
@@ -83,8 +84,9 @@ logger.add(
 )
 
 
+ROOT_DIR = Path(__file__).resolve().parents[1]
 # Base log directory
-LOG_DIR: str = r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\utils\logs"
+LOG_DIR: str = str(ROOT_DIR / "utils" / "logs")
 os.makedirs(LOG_DIR, exist_ok=True)
 
 # Keep the main app.log for general logging

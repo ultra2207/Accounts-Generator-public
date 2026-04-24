@@ -2,7 +2,9 @@ import sqlite3
 import requests
 import json
 import sys
-sys.path.insert(0, r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator")
+from pathlib import Path
+ROOT_DIR = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT_DIR))
 
 from icloud_generator.utils.sync import fetch_hidemyemail_data, sync_hidemyemail_mails
 from icloud_generator.utils.icloud_config import get_cookies, get_params, get_headers, get_maildomain_base_url
@@ -12,7 +14,7 @@ from utils.logger import get_custom_logger
 logger = get_custom_logger()
 
 # Database configuration
-DB_FILE = r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\database\database.db"
+DB_FILE = str(ROOT_DIR / "database" / "database.db")
 
 
 def delete_hidemyemail(hidemyemail_id):

@@ -1,11 +1,13 @@
 import random
 import string
 import json
+import os
 from functools import lru_cache
 from pathlib import Path
 import httpcloak
 import sys
-sys.path.insert(0, r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator")
+ROOT_DIR = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT_DIR))
 
 import pycountry
 from faker import Faker
@@ -51,23 +53,24 @@ def get_cheapest_farm_country_code():
 def get_new_session_and_proxy(session_time=20, use_oxylab=False):
     if use_oxylab:
         # Use Oxylabs proxy - use http for both protocols
-        USERNAME, PASSWORD = 'sivasai_ZbBj3', 'Riya_1588789'
-        proxy_url = f'http://{USERNAME}:{PASSWORD}@unblock.oxylabs.io:60000'
+        oxylab_username = os.getenv("OXYLAB_USERNAME")
+        oxylab_password = os.getenv("OXYLAB_PASSWORD")
+        if not oxylab_username or not oxylab_password:
+            raise RuntimeError("OXYLAB_USERNAME and OXYLAB_PASSWORD must be set to use Oxylab proxy")
+        proxy_url = f'http://{oxylab_username}:{oxylab_password}@unblock.oxylabs.io:60000'
     else:
         # Use Suborbit proxy (original)
         country_code = get_cheapest_farm_country_code()
-        proxy_ip_base = (
-            "http://ultra2207_pool-custom_type-high_country-{country_code}_session-{session_id}_sesstime-{session_time}:Riya1588789@proxy.suborbit.al:1337"
-        )
-
+        suborbit_username = os.getenv("SUBORBIT_USERNAME")
+        suborbit_password = os.getenv("SUBORBIT_PASSWORD")
+        if not suborbit_username or not suborbit_password:
+            raise RuntimeError("SUBORBIT_USERNAME and SUBORBIT_PASSWORD must be set to use Suborbit proxy")
         # Generate a random session ID (16-character hex string)
         session_id = ''.join(random.choices(string.hexdigits[:16], k=16))
 
-        # Format the proxy URL with the new session ID and session time
-        proxy_url = proxy_ip_base.format(
-            country_code=country_code,
-            session_id=session_id,
-            session_time=session_time
+        suborbit_username_prefix = os.getenv("SUBORBIT_USERNAME_PREFIX", "REPLACE_WITH_PREFIX")
+        proxy_url = (
+            f"http://{suborbit_username}:{suborbit_password}@{suborbit_username_prefix}-custom_type-high_country-{country_code}_session-{session_id}_sesstime-{session_time}@proxy.suborbit.al:1337"
         )
 
     session = httpcloak.Session(

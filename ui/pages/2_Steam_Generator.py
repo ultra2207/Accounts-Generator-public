@@ -10,6 +10,7 @@ import streamlit as st
 
 # Add repository root to path so `ui.*` imports work when Streamlit runs this page directly.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+ROOT_DIR = Path(__file__).resolve().parents[2]
 
 from ui.sidebar import render_sidebar
 from ui.state_manager import GeneratorType, GeneratorStatus, get_generator_status, set_generator_status, set_generator_start_time
@@ -20,8 +21,8 @@ from utils.logger import get_custom_logger
 logger = get_custom_logger()
 
 # Configuration
-DB_FILE = r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\database\database.db"
-STEAM_GENERATOR_SCRIPT = r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\steam_generator\main.py"
+DB_FILE = str(ROOT_DIR / "database" / "database.db")
+STEAM_GENERATOR_SCRIPT = str(ROOT_DIR / "steam_generator" / "main.py")
 
 # Session state keys - THESE WERE MISSING
 STATE_RUNNING = "steam_running"

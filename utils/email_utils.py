@@ -3,7 +3,9 @@ import email
 from email.header import decode_header
 import os
 import sys
-sys.path.insert(0, r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator")
+from pathlib import Path
+ROOT_DIR = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT_DIR))
 from dotenv import load_dotenv
 from utils.logger import get_custom_logger
 

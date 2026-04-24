@@ -5,12 +5,14 @@ import asyncio
 from concurrent.futures import ThreadPoolExecutor
 from bs4 import BeautifulSoup
 import sys
+from pathlib import Path
 import requests
 from pathlib import Path
 from rich.console import Console
 from rich.progress import BarColumn, Progress, SpinnerColumn, TextColumn, TimeElapsedColumn, TimeRemainingColumn
 import yaml
-sys.path.insert(0, r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator")
+ROOT_DIR = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT_DIR))
 from utils.utils import (
     get_new_session_and_proxy, get_headers, generate_random_account_name,
     generate_random_password, get_headers_ap,
@@ -35,10 +37,10 @@ logger = get_custom_logger()
 console = Console()
 
 # Database file path
-DB_FILE = r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\database\database.db"
+DB_FILE = str(ROOT_DIR / "database" / "database.db")
 
 # Log file path
-LOG_FILE = r"C:\Users\Sivasai\Documents\GitHub\Accounts-Generator\utils\logs\consolidated_logs\app.log"
+LOG_FILE = str(ROOT_DIR / "utils" / "logs" / "consolidated_logs" / "app.log")
 
 # Configuration
 SOLVER_DOWN_RETRY_INTERVAL = 300  # 5 minutes
@@ -47,7 +49,7 @@ MAX_RETRIES = 3
 
 # OnyxSolver configuration
 ONYX_BASE_URL = "https://onyxsolver.io"
-ONYX_API_KEY = "onyx_ada025903cb44b5093b1154b7e94c4a7"
+ONYX_API_KEY = "YOUR_ONYX_API_KEY"
 STEAM_HCAPTCHA_SITEKEY = "e18a349a-46c2-46a0-87a8-74be79345c92"
 ONYX_POLL_INTERVAL_SECONDS = 3
 ONYX_TASK_TIMEOUT_SECONDS = 180

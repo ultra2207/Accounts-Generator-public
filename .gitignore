@@ -1,6 +1,10 @@
 __pycache__/
 .venv/
 utils/logs/
+# Ignore local SQLite database file and exported cookie data
+database/database.db
+icloud_generator/hidemyemail_generator/cookies/*.txt
+icloud_generator/hidemyemail_generator/icloud_mails.csv
 # SQLite WAL mode files
 *.db-wal
 *.db-shm
